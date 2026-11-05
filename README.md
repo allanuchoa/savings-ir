@@ -4,7 +4,8 @@ Ferramenta estática do **Allan Workbench** para simular **PGBL e eficiência tr
 pessoa física híbrida (CLT + CNPJs no Simples Nacional).
 
 Origem: `calculadora_pgbl_e_efici_ncia_tribut_ria_irpf.html` (versão standalone). O cálculo roda
-inteiro no navegador: nenhum valor é gravado ou enviado.
+inteiro no navegador: nenhum valor é gravado ou enviado. A tela é responsiva (celular e desktop) e
+o relatório sai em PDF pelo próprio navegador (**Exportar PDF** → salvar como PDF).
 
 ## Estrutura
 
