@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { copiarParaAnoSeguinte, mesesQueFaltam } = require('../planos.js');
+const { copiarParaAnoSeguinte, mesesQueFaltam, pessoasRepetidas } = require('../planos.js');
 
 const entrada = {
     modo: 'planejar',
@@ -31,4 +31,21 @@ test('meses que faltam conta o mês atual', () => {
     assert.equal(mesesQueFaltam(2026, new Date(2026, 11, 31)), 1);
     assert.equal(mesesQueFaltam(2027, new Date(2026, 11, 31)), 12);
     assert.equal(mesesQueFaltam(2026, new Date(2027, 2, 1)), 1);
+});
+
+const plano = (titular, ano, ...dependentes) => ({ titular, ano, dependentes });
+
+test('avisa quando o titular de um plano é dependente em outro do mesmo ano', () => {
+    const [aviso, ...resto] = pessoasRepetidas([plano('Allan', 2026, 'mãe '), plano('Mãe', 2026), plano('Mãe', 2027)]);
+    assert.equal(resto.length, 0);
+    assert.deepEqual(aviso, { nome: 'Mãe', ano: 2026, titular: true, dependenteEm: ['Allan'] });
+});
+
+test('avisa quando o mesmo dependente está em dois planos do mesmo ano', () => {
+    assert.deepEqual(pessoasRepetidas([plano('Ana', 2026, 'Bia'), plano('Beto', 2026, 'Bia', 'Caio')]),
+        [{ nome: 'Bia', ano: 2026, titular: false, dependenteEm: ['Ana', 'Beto'] }]);
+});
+
+test('não avisa em anos diferentes, sem apelido ou com apelidos distintos', () => {
+    assert.deepEqual(pessoasRepetidas([plano('Ana', 2026, 'Bia', ''), plano('Ana', 2027, 'Bia'), plano('Beto', 2026, 'Bia do Beto', '')]), []);
 });

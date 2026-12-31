@@ -21,8 +21,26 @@
         return ano < hoje.getFullYear() ? 1 : 12 - hoje.getMonth();
     }
 
+    const normalizar = (texto) => texto.trim().toLowerCase();
+
+    // Quem aparece em mais de um lugar no mesmo ano. A pessoa é reconhecida pelo apelido.
+    // planos: [{ titular, ano, dependentes: [apelido] }]
+    function pessoasRepetidas(planos) {
+        const pessoas = new Map();
+        const pessoa = (nome, ano) => {
+            const chave = `${ano} ${normalizar(nome)}`;
+            if (!pessoas.has(chave)) pessoas.set(chave, { nome: nome.trim(), ano, titular: false, dependenteEm: [] });
+            return pessoas.get(chave);
+        };
+        planos.forEach(({ titular, ano }) => { pessoa(titular, ano).titular = true; });
+        planos.forEach(({ titular, ano, dependentes }) => {
+            dependentes.filter((nome) => nome.trim()).forEach((nome) => pessoa(nome, ano).dependenteEm.push(titular));
+        });
+        return [...pessoas.values()].filter(({ titular, dependenteEm }) => dependenteEm.length + (titular ? 1 : 0) > 1);
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { copiarParaAnoSeguinte, mesesQueFaltam };
+        module.exports = { copiarParaAnoSeguinte, mesesQueFaltam, pessoasRepetidas };
         return;
     }
 
@@ -114,6 +132,7 @@
         el('barraPlano').hidden = naLista || atual === null;
         el('listaPlanos').hidden = !naLista;
         if (naLista) desenharLista();
+        desenharRepetidas();
         if (atual) desenharBarra();
     }
 
@@ -125,8 +144,27 @@
         atualizarEstado();
     }
 
+    // Na lista, todos os avisos; com um plano aberto, só os que envolvem este plano, já com o que está na tela.
+    function desenharRepetidas() {
+        const todos = planos.map((plano) => ({
+            titular: apelidoDe(plano),
+            ano: plano.ano,
+            dependentes: (plano.id === atual?.id ? lerEntrada() : plano.entrada).dependentes.map(({ nome }) => nome)
+        }));
+        const envolve = ({ nome, ano, titular, dependenteEm }) => ano === atual.ano &&
+            (dependenteEm.includes(apelidoDe(atual)) || (titular && normalizar(nome) === normalizar(apelidoDe(atual))));
+        const avisos = pessoasRepetidas(todos).filter((aviso) => naLista || (atual && envolve(aviso)));
+
+        el('avisoRepetidas').hidden = avisos.length === 0;
+        el('avisoRepetidas').replaceChildren(...avisos.map(({ nome, ano, titular, dependenteEm }) => {
+            const onde = dependenteEm.map((dono) => `${dono} · ${ano}`).join(' e ');
+            return criar('p', '', `${nome} ${titular ? `é titular do plano ${nome} · ${ano} e também ` : ''}é dependente em ${onde}.`);
+        }), ...(avisos.length ? [criar('p', 'text-xs', 'Cada pessoa só pode constar em uma declaração por ano. Se forem pessoas diferentes, mude um dos apelidos.')] : []));
+    }
+
     function atualizarEstado() {
         if (!atual) return;
+        desenharRepetidas();
         const mudou = alterado();
         const { modo } = lerEntrada();
         el('btnPlanejar').setAttribute('aria-pressed', String(modo === 'planejar'));
@@ -241,8 +279,6 @@
             () => (el('dialogoCopiar').checked ? copiarParaAnoSeguinte(anterior.entrada) : {}),
             apelidoDe(anterior), anterior.ano + 1);
     }
-
-    const normalizar = (texto) => texto.trim().toLowerCase();
 
     async function criarPlano(evento) {
         evento.preventDefault();

@@ -234,6 +234,8 @@
 
             <p id="planoMensagem" role="status" hidden></p>
 
+            <div id="avisoRepetidas" role="status" hidden class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 space-y-1"></div>
+
             <div id="listaPlanos" hidden class="space-y-4">
                 <div class="flex items-center justify-between gap-3">
                     <h2 class="text-lg font-bold text-white">Planos</h2>
@@ -1026,7 +1028,7 @@
         }
 
         function addDependente() {
-            dependentes.push({ id: nextDependenteId++, nome: `Dependente ${dependentes.length + 1}`, educacao: 0, renda: 0 });
+            dependentes.push({ id: nextDependenteId++, nome: '', educacao: 0, renda: 0 });
             renderDependentes();
             recalculateAll();
         }
@@ -1054,7 +1056,7 @@
             document.getElementById('dependentesLista').innerHTML = dependentes.map((dependente) => `
                 <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-4 space-y-3">
                     <div class="flex items-center justify-between gap-2">
-                        <input type="text" value="${escPrint(dependente.nome)}" maxlength="40" aria-label="Apelido do dependente"
+                        <input type="text" value="${escPrint(dependente.nome)}" maxlength="40" placeholder="Apelido do dependente" aria-label="Apelido do dependente"
                             oninput="updateDependente(${dependente.id}, 'nome', this.value)"
                             class="bg-transparent border-b border-slate-700 focus:border-emerald-400 focus:outline-none text-sm font-bold text-white w-full">
                         <button type="button" onclick="removeDependente(${dependente.id})" class="text-xs text-rose-400 hover:text-rose-300 px-2 py-1 rounded-lg cursor-pointer">Remover</button>
