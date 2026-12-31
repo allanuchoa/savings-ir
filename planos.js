@@ -55,7 +55,8 @@
     let rapido = null;         // cálculo rápido guardado enquanto um plano está na tela
     let naLista = false;
     let ocupado = false;
-    let carregado = false;     // evita dizer "sem planos" antes de a lista chegar
+    let carregado = false;     // a lista já chegou do banco
+    let falhou = false;        // a primeira carga terminou com erro
 
     // ---------- Banco ----------
 
@@ -183,7 +184,6 @@
 
     function desenharBarra() {
         el('planoTitulo').textContent = `${apelidoDe(atual)} · ${atual.ano}`;
-        pintarAvatar(el('planoAvatar'), titulares.find((titular) => titular.id === atual.titular_id));
         const seguinte = planoSeguinte();
         el('btnAnoSeguinte').textContent = seguinte ? `Abrir ${seguinte.ano}` : `Criar ${atual.ano + 1}`;
         el('btnAnoSeguinte').hidden = !seguinte && atual.ano + 1 > ultimoAno();
@@ -235,14 +235,6 @@
         });
     }
 
-    // Cada titular fica com a mesma cor na lista e no plano
-    const CORES = ['var(--salario)', 'var(--pgbl)', 'var(--doacoes)', 'var(--amarelo)', 'var(--familia)'];
-    function pintarAvatar(no, titular) {
-        no.textContent = [...titular.apelido.trim()][0].toUpperCase();
-        no.style.setProperty('--cor', CORES[titulares.indexOf(titular) % CORES.length]);
-        return no;
-    }
-
     // O que a lista mostra de um plano: situação, resultado e o próximo passo
     function resumoDoPlano({ ano, entrada, fechamento }) {
         const regras = fechamento?.regras ?? Calculo.regrasDoAno(ano);
@@ -279,16 +271,17 @@
             const dele = planos.filter((plano) => plano.titular_id === titular.id);
             const cartao = criar('section', 'cartao');
             const topo = criar('div', 'titular-topo');
-            const avatar = pintarAvatar(criar('span', 'avatar'), titular);
-            avatar.setAttribute('aria-hidden', 'true');
-            topo.append(avatar, criar('h2', '', titular.apelido),
+            topo.append(criar('h2', '', titular.apelido),
                 botao('Excluir titular', (evento) => excluirTitular(titular, dele.length, evento.currentTarget), 'botao botao-perigo'));
             cartao.append(topo, ...dele.map(linhaDoPlano));
             if (dele.length === 0) cartao.append(criar('p', 'nota', 'Nenhum plano.'));
             return cartao;
         }));
-        if (titulares.length === 0 && carregado) {
-            el('listaTitulares').append(criar('p', 'vazio', 'Você ainda não tem planos. Crie um para cada pessoa cuja declaração você acompanha.'));
+        el('btnNovoPlano').disabled = !carregado;
+        if (titulares.length === 0) {
+            el('listaTitulares').append(criar('p', 'vazio', carregado
+                ? 'Você ainda não tem planos. Crie um para cada pessoa cuja declaração você acompanha.'
+                : falhou ? 'Não foi possível carregar os planos. Recarregue a página.' : 'Carregando planos…'));
         }
     }
 
@@ -485,10 +478,13 @@
         el('dialogoForm').addEventListener('submit', criarPlano);
         window.addEventListener('beforeunload', (evento) => { if (alterado()) evento.preventDefault(); });
         window.aoRecalcular = atualizarEstado;
+        window.aoVoltarAoInicio = irParaLista;
 
         el('areaPlanos').hidden = el('abasPlanos').hidden = false;
+        naLista = true; // a ferramenta abre nos planos
         desenhar();
         await tentar(carregar);
+        falhou = !carregado;
         desenhar();
     }
 

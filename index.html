@@ -38,14 +38,16 @@
 
     <header id="toolHeader" class="faixa">
         <div class="marca">
-            <span class="marca-simbolo"><svg class="icone" aria-hidden="true"><use href="#i-landmark"/></svg></span>
-            <span class="marca-nome">Savings IR</span>
+            <a id="linkInicio" href="./" class="marca" aria-label="Savings IR, página inicial">
+                <span class="marca-simbolo"><svg class="icone" aria-hidden="true"><use href="#i-landmark"/></svg></span>
+                <span class="marca-nome">Savings IR</span>
+            </a>
             <span class="marca-ano" title="Ano-calendário"><span data-ano></span></span>
         </div>
         <!-- Só aparece para quem pode gravar (planos.js) -->
         <nav id="abasPlanos" class="segmentos" aria-label="Áreas" hidden>
-            <button type="button" id="abaRapido" class="botao">Cálculo rápido</button>
             <button type="button" id="abaPlanos" class="botao">Planos</button>
+            <button type="button" id="abaRapido" class="botao">Cálculo rápido</button>
         </nav>
     </header>
 
@@ -75,7 +77,6 @@
             <div id="barraPlano" class="topo" hidden>
                 <div class="plano-nome">
                     <button type="button" id="btnVoltarPlanos" class="botao botao-texto plano-voltar" aria-label="Voltar aos planos"><svg class="icone" aria-hidden="true"><use href="#i-volta"/></svg></button>
-                    <span id="planoAvatar" class="avatar" aria-hidden="true"></span>
                     <div>
                         <h1 id="planoTitulo"></h1>
                         <p id="planoEstado" class="estado"></p>
@@ -390,11 +391,11 @@
             </div>
         </div>
 
-        <section id="cardCronograma" class="cartao so-planejar" aria-labelledby="tituloCronograma">
+        <section id="cardCronograma" class="cartao" aria-labelledby="tituloCronograma">
             <div class="cartao-topo">
                 <svg class="icone" aria-hidden="true" style="color: var(--amarelo)"><use href="#i-agenda"/></svg>
                 <h2 id="tituloCronograma">Cronograma mensal de contribuições</h2>
-                <div class="legenda print-hide">
+                <div class="legenda print-hide so-planejar">
                     <span><span class="ponto" style="--cor: #7d62b5"></span>Meses realizados</span>
                     <span><span class="ponto" style="--cor: var(--amarelo)"></span>Meses com aporte proposto</span>
                 </div>
@@ -409,8 +410,8 @@
                             <th scope="col" style="--cor: var(--empresas)">Pró-labore</th>
                             <th scope="col" style="--cor: var(--pgbl)">Em folha</th>
                             <th scope="col" style="--cor: var(--pgbl)">Avulso feito</th>
-                            <th scope="col" style="--cor: var(--amarelo)">A aportar</th>
-                            <th scope="col" style="--cor: var(--doacoes)">% da renda</th>
+                            <th scope="col" class="so-planejar" style="--cor: var(--amarelo)">A aportar</th>
+                            <th scope="col" class="so-planejar" style="--cor: var(--doacoes)">% da renda</th>
                         </tr>
                     </thead>
                     <tbody id="tabelaMensalBody"></tbody>
@@ -1039,8 +1040,8 @@
                     <td>${formatNumberBR(linha.proLabore)}</td>
                     <td>${formatNumberBR(linha.basica)}</td>
                     <td>${formatNumberBR(linha.voluntaria)}</td>
-                    <td class="aporte">${formatNumberBR(linha.proposta)}</td>
-                    <td>${formatNumberBR(linha.percentualDaRenda)}%</td>
+                    <td class="aporte so-planejar">${formatNumberBR(linha.proposta)}</td>
+                    <td class="so-planejar">${formatNumberBR(linha.percentualDaRenda)}%</td>
                 </tr>`).join('');
 
             no('tabelaMensalFoot').innerHTML = `
@@ -1050,8 +1051,8 @@
                     <td>${formatBRL(renda.proLabore)}</td>
                     <td>${formatBRL(pgbl.basica)}</td>
                     <td>${formatBRL(pgbl.aportesFeitos)}</td>
-                    <td>${formatBRL(pgbl.falta)}</td>
-                    <td>Teto ${formatBRL(pgbl.teto)}</td>
+                    <td class="so-planejar">${formatBRL(pgbl.falta)}</td>
+                    <td class="so-planejar">Teto ${formatBRL(pgbl.teto)}</td>
                 </tr>`;
         }
 
@@ -1089,6 +1090,14 @@
                 `<div><span>${escPrint(rotulo)}</span><strong>${escPrint(valor)}</strong></div>`).join('');
             escrever('printData', `Gerado em ${new Date().toLocaleDateString('pt-BR')}`);
         }
+
+        // O título volta ao início sem recarregar, para não perder o cálculo. Nos planos, planos.js leva à lista.
+        no('linkInicio').addEventListener('click', (evento) => {
+            if (evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+            evento.preventDefault();
+            window.scrollTo(0, 0);
+            window.aoVoltarAoInicio?.();
+        });
 
         // Inicialização
         window.addEventListener('beforeprint', recalculateAll);

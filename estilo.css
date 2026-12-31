@@ -51,6 +51,7 @@ a { color: var(--texto-3); }
 .faixa { max-width: 1280px; margin: 0 auto; padding-left: 32px; padding-right: 32px; }
 #toolHeader { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 12px; padding-bottom: 12px; }
 .marca { display: flex; align-items: center; gap: 12px; }
+a.marca { min-height: 44px; border-radius: 14px; color: inherit; text-decoration: none; }
 .marca-simbolo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--verde); color: var(--verde-tinta); }
 .marca-nome { font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.02em; }
 .marca-ano { padding: 3px 10px; border-radius: 999px; background: var(--realce); font-size: 12px; line-height: 16px; font-weight: 700; }
@@ -204,7 +205,6 @@ tfoot th, tfoot td { padding: 12px; border-bottom: 0; font-weight: 800; }
 .so-celular { display: none; }
 
 /* Planos */
-.avatar { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 16px; background: var(--cor); color: var(--fundo); font-size: 18px; font-weight: 800; }
 .plano-nome { flex: 1 1 220px; display: flex; align-items: center; gap: 12px; min-width: 0; }
 .plano-nome > div { min-width: 0; }
 .plano-nome h1 { font-size: 20px; line-height: 26px; overflow-wrap: anywhere; }

@@ -1,5 +1,14 @@
 # Changelog — Savings IR
 
+## [1.6.0] - 2026-12-31
+### Modificado
+- A ferramenta abre em **Planos**; o cálculo rápido é a segunda aba. Convidados continuam só com o cálculo rápido. - (Autor: Agente de IA Claude Opus 5.6)
+- O cronograma mensal também aparece no modo Declarar, sem as colunas de aporte.
+- O título **Savings IR** volta à página inicial.
+
+### Removido
+- Ícone com a inicial do titular.
+
 ## [1.5.0] - 2026-12-31
 ### Adicionado
 - **Imposto retido** calculado pelo salário e pelo pró-labore, mês a mês, nos dois modos. Pode ser trocado pelo valor dos informes. Planos sem esse campo preenchido passam a usar o calculado; planos fechados não mudam. - (Autor: Agente de IA Claude Opus 5.6)
