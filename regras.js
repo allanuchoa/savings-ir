@@ -22,7 +22,9 @@
                 tetoMensal: 8475.55,
                 proLabore: 0.11
             },
-            tetoPgbl: 0.12
+            tetoPgbl: 0.12,
+            dependente: 2275.08,
+            educacaoPorPessoa: 3561.50
         }
     };
 

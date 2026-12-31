@@ -518,6 +518,32 @@
                                 Some consultas, exames, internações, dentista e plano de saúde, seus e dos dependentes desta declaração. As despesas do parto de um filho comum podem ser deduzidas por qualquer um dos pais. <strong class="text-slate-300">Não entram</strong> remédios de farmácia nem vacinas, a não ser na conta do hospital.
                             </p>
                         </section>
+
+                        <section class="space-y-3 pt-4 border-t border-slate-800">
+                            <h4 class="text-sm font-semibold text-white">Educação</h4>
+                            <div class="sm:w-1/2 sm:pr-2">
+                                <label for="educacaoTitular" class="block text-xs font-medium text-slate-300 mb-1.5">Sua educação no ano (R$)</label>
+                                <input type="number" id="educacaoTitular" step="0.01" min="0" value="0.00" oninput="recalculateAll()"
+                                    class="input-field w-full px-3 py-2 rounded-xl text-sm font-mono text-white">
+                            </div>
+                            <p class="text-[11px] text-slate-400 leading-relaxed">
+                                Da creche à pós-graduação, até <span id="limiteEducacao"></span> por pessoa. <strong class="text-slate-300">Não entram</strong> idiomas, material, uniforme nem cursos livres.
+                            </p>
+                        </section>
+
+                        <section class="space-y-3 pt-4 border-t border-slate-800">
+                            <div class="flex items-center justify-between gap-3">
+                                <h4 class="text-sm font-semibold text-white">Dependentes</h4>
+                                <button type="button" onclick="addDependente()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                    <span>Adicionar dependente</span>
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-slate-400 leading-relaxed">
+                                Quem nasceu durante o ano conta pelo valor inteiro. A renda tributável do dependente soma à sua. Cada dependente só pode estar em uma declaração.
+                            </p>
+                            <div id="dependentesLista" class="space-y-3"></div>
+                        </section>
                     </div>
                 </details>
 
@@ -547,6 +573,12 @@
                         <div class="flex justify-between items-center gap-3 py-1.5 border-b border-slate-800/60">
                             <span class="text-slate-400">Pró-Labore Bruto Anual (CNPJs):</span>
                             <span id="memProLaborePJ" class="font-mono font-medium text-indigo-300"></span>
+                        </div>
+                        <div id="memDependentesRow" hidden class="py-1.5 border-b border-slate-800/60">
+                            <div class="flex justify-between items-center gap-3">
+                                <span class="text-slate-400">Renda dos dependentes:</span>
+                                <span id="memDependentes" class="font-mono font-medium text-slate-200"></span>
+                            </div>
                         </div>
                         <div id="memRendaRow" class="flex justify-between items-center gap-3 py-2 px-3 rounded-lg bg-slate-900/90 border border-slate-800">
                             <span class="font-semibold text-white">(=) Renda Bruta Tributável Anual:</span>
@@ -707,6 +739,8 @@
         // Estado da lista de CNPJs
         let pjList = [];
         let nextPjId = 1;
+        let dependentes = [];
+        let nextDependenteId = 1;
         let inssInformado = null; // null = usar o INSS calculado
 
         // Formatação de moeda BRL
@@ -876,6 +910,63 @@
             });
         }
 
+        function addDependente() {
+            dependentes.push({ id: nextDependenteId++, nome: `Dependente ${dependentes.length + 1}`, educacao: 0, renda: 0 });
+            renderDependentes();
+            recalculateAll();
+        }
+
+        function removeDependente(id) {
+            dependentes = dependentes.filter((dependente) => dependente.id !== id);
+            renderDependentes();
+            recalculateAll();
+        }
+
+        function updateDependente(id, campo, valor) {
+            const dependente = dependentes.find((item) => item.id === id);
+            dependente[campo] = campo === 'nome' ? valor : Math.max(0, parseFloat(valor) || 0);
+            recalculateAll();
+        }
+
+        function renderDependentes() {
+            const campo = (dependente, nome, rotulo) => `
+                <div>
+                    <label for="dep${nome}${dependente.id}" class="block text-[11px] font-medium text-slate-300 mb-1">${rotulo}</label>
+                    <input type="number" id="dep${nome}${dependente.id}" step="0.01" min="0" value="${dependente[nome]}"
+                        oninput="updateDependente(${dependente.id}, '${nome}', this.value)"
+                        class="input-field w-full px-3 py-2 rounded-lg text-xs font-mono text-white">
+                </div>`;
+            document.getElementById('dependentesLista').innerHTML = dependentes.map((dependente) => `
+                <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <input type="text" value="${escPrint(dependente.nome)}" maxlength="40" aria-label="Apelido do dependente"
+                            oninput="updateDependente(${dependente.id}, 'nome', this.value)"
+                            class="bg-transparent border-b border-slate-700 focus:border-emerald-400 focus:outline-none text-sm font-bold text-white w-full">
+                        <button type="button" onclick="removeDependente(${dependente.id})" class="text-xs text-rose-400 hover:text-rose-300 px-2 py-1 rounded-lg cursor-pointer">Remover</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${campo(dependente, 'educacao', 'Educação no ano (R$)')}
+                        ${campo(dependente, 'renda', 'Renda tributável no ano (R$)')}
+                    </div>
+                    <p id="depEfeito${dependente.id}" class="text-xs"></p>
+                </div>`).join('');
+        }
+
+        // Diz se compensa declarar cada dependente
+        function renderDependentesEfeito(resultados) {
+            dependentes.forEach((dependente, i) => {
+                const { efeito } = resultados[i];
+                const aumenta = efeito < -0.005;
+                const texto = document.getElementById(`depEfeito${dependente.id}`);
+                texto.className = `text-xs ${aumenta ? 'text-amber-300' : 'text-slate-400'}`;
+                texto.textContent = aumenta
+                    ? `Incluir este dependente aumenta seu imposto em ${formatBRL(-efeito)}, sem contar os gastos de saúde dele.`
+                    : efeito > 0.005
+                        ? `Incluir este dependente reduz seu imposto em ${formatBRL(efeito)}, sem contar os gastos de saúde dele.`
+                        : 'Neste cenário, este dependente não muda seu imposto.';
+            });
+        }
+
         // Exemplo inicial: CLT de R$ 10 mil por mês, sem previdência e sem CNPJ
         const EXEMPLO = {
             clt: { salarioMensal: 10000, meses: 12, basicaMensal: 0, mesesBasica: 12, outrosTributaveis: 0 },
@@ -883,7 +974,9 @@
             inssInformado: null,
             mesesRestantes: 3,
             empresas: [],
-            saude: { pago: 0, reembolsado: 0 }
+            saude: { pago: 0, reembolsado: 0 },
+            educacaoTitular: 0,
+            dependentes: []
         };
 
         function restaurarExemplo() {
@@ -905,7 +998,11 @@
             dinheiro('saudePago', entrada.saude.pago);
             dinheiro('saudeReembolsado', entrada.saude.reembolsado);
 
+            dinheiro('educacaoTitular', entrada.educacaoTitular);
+
             inssInformado = entrada.inssInformado;
+            dependentes = entrada.dependentes.map((dependente) => ({ id: nextDependenteId++, ...dependente }));
+            renderDependentes();
             pjList = entrada.empresas.map((empresa) => ({
                 id: nextPjId++,
                 nome: empresa.nome,
@@ -934,6 +1031,8 @@
                 inssInformado,
                 mesesRestantes: inteiro('mesesRestantesAporte') || 3,
                 saude: { pago: numero('saudePago'), reembolsado: numero('saudeReembolsado') },
+                educacaoTitular: numero('educacaoTitular'),
+                dependentes: dependentes.map(({ nome, educacao, renda }) => ({ nome, educacao, renda })),
                 empresas: pjList.map((pj) => ({
                     nome: pj.nome,
                     proLaboreMensal: pj.proLaboreMensal || 0,
@@ -961,10 +1060,13 @@
                 document.getElementById(id).classList.toggle('pointer-events-none', !hasCLT);
             });
 
-            const { renda, empresas, pgbl, deducoes, economia, declaracao, cronograma } = Calculo.calcular(lerEntrada());
+            const regras = Calculo.regrasDoAno(Infinity);
+            const { renda, empresas, dependentes: efeitos, pgbl, deducoes, economia, declaracao, cronograma } = Calculo.calcular(lerEntrada(), regras);
 
             document.getElementById('labelTotalBasicaAnual').textContent = formatBRL(pgbl.basica);
             renderPJCustos(empresas);
+            renderDependentesEfeito(efeitos);
+            document.getElementById('limiteEducacao').textContent = formatBRL(regras.educacaoPorPessoa);
             renderPJListSummary(renda.proLabore, pgbl.aumentoPorProLabore, renda.lucros);
 
             // KPIs superiores
@@ -985,6 +1087,8 @@
             // Memória de cálculo
             document.getElementById('memSalarioCLT').textContent = formatBRL(renda.clt);
             document.getElementById('memProLaborePJ').textContent = formatBRL(renda.proLabore);
+            document.getElementById('memDependentesRow').hidden = renda.dependentes === 0;
+            document.getElementById('memDependentes').textContent = formatBRL(renda.dependentes);
             document.getElementById('memRendaBrutaTotal').textContent = formatBRL(renda.tributavel);
             document.getElementById('memLimite12').textContent = formatBRL(pgbl.teto);
             document.getElementById('memBasicaEfetuada').textContent = formatBRL(pgbl.basica);
@@ -1017,7 +1121,9 @@
             document.getElementById('compDeducoes').innerHTML = [
                 [informado ? 'INSS no ano (informado)' : 'INSS no ano (calculado)', deducoes.inss],
                 ['Previdência, com o aporte', deducoes.previdencia],
-                ['Saúde, sem o reembolsado', deducoes.saude]
+                ['Saúde, sem o reembolsado', deducoes.saude],
+                ['Educação', deducoes.educacao],
+                ['Dependentes', deducoes.dependentes]
             ].filter(([, valor], i) => i < 2 || valor > 0).map(([rotulo, valor]) => `
                 <div class="flex justify-between gap-3 text-xs">
                     <span class="text-slate-400">${rotulo}:</span>
@@ -1124,6 +1230,14 @@
                 ['Saúde: total pago', formatBRL(saudePago)],
                 ['Saúde: total reembolsado', money('saudeReembolsado')]
             );
+
+            const educacaoTitular = parseFloat(document.getElementById('educacaoTitular').value) || 0;
+            if (educacaoTitular > 0) items.push(['Educação do titular', formatBRL(educacaoTitular)]);
+            dependentes.forEach((dependente, i) => items.push(
+                [`Dependente ${i + 1}`, dependente.nome],
+                ['Educação do dependente', formatBRL(dependente.educacao)],
+                ['Renda tributável do dependente', formatBRL(dependente.renda)]
+            ));
 
             pjList.forEach(function (pj, i) {
                 items.push(

@@ -92,7 +92,12 @@
         const salarios = clt.salarioMensal * clt.meses;
         const rendaClt = salarios + clt.outrosTributaveis;
         const proLabore = somar(empresas, 'proLabore');
-        const tributavel = rendaClt + proLabore;
+        const dependentes = (entrada.dependentes ?? []).map(({ educacao, renda }) => ({
+            renda,
+            educacao: Math.min(educacao, regras.educacaoPorPessoa)
+        }));
+        const rendaDependentes = somar(dependentes, 'renda');
+        const tributavel = rendaClt + proLabore + rendaDependentes;
         const referenciaMensal = clt.salarioMensal + somar(empresas, 'proLaboreMensal');
 
         const basica = clt.basicaMensal * clt.mesesBasica;
@@ -105,7 +110,9 @@
         const inssCalculado = inssAnual(rendaMensal, regras);
         const inss = entrada.inssInformado ?? inssCalculado;
         const saude = Math.max(0, (entrada.saude?.pago ?? 0) - (entrada.saude?.reembolsado ?? 0));
-        const outrasDeducoes = saude;
+        const educacao = Math.min(entrada.educacaoTitular ?? 0, regras.educacaoPorPessoa) + somar(dependentes, 'educacao');
+        const deducaoDependentes = dependentes.length * regras.dependente;
+        const outrasDeducoes = saude + educacao + deducaoDependentes;
         const deduzidoHoje = Math.min(teto, jaAportado);
         const previdencia = deduzidoHoje + falta;
         const hoje = apurar(tributavel, inss + deduzidoHoje + outrasDeducoes, regras);
@@ -125,6 +132,13 @@
             return { ir, inss: inssDela, economiaPgbl, liquido: ir + inssDela - economiaPgbl };
         }
 
+        // Quanto o imposto cai (ou sobe, se negativo) por incluir o dependente. Não separa os gastos de saúde dele.
+        function efeitoDoDependente({ renda, educacao: educacaoDele }) {
+            const previdenciaSem = Math.min(teto - renda * regras.tetoPgbl, previdencia);
+            const deducoesSem = outrasDeducoes - regras.dependente - educacaoDele;
+            return apurar(tributavel - renda, inss + previdenciaSem + deducoesSem, regras).imposto - comAporte.imposto;
+        }
+
         const cronograma = rendaMensal.map((renda, i) => {
             const mes = i + 1;
             const temAporte = mes > 12 - mesesRestantes && falta > 0;
@@ -140,8 +154,9 @@
         });
 
         return {
-            renda: { salarios, clt: rendaClt, proLabore, lucros: somar(empresas, 'lucros'), tributavel },
+            renda: { salarios, clt: rendaClt, proLabore, lucros: somar(empresas, 'lucros'), dependentes: rendaDependentes, tributavel },
             empresas: empresas.map((empresa) => ({ ...empresa, custo: custoDoProLabore(empresa) })),
+            dependentes: dependentes.map((dependente) => ({ efeito: efeitoDoDependente(dependente) })),
             pgbl: {
                 teto,
                 aumentoPorProLabore: somar(empresas, 'aumentoDoTeto'),
@@ -154,7 +169,7 @@
                 percentualDaRenda,
                 reduzImposto: doAporte > CENTAVO
             },
-            deducoes: { inss, inssCalculado, previdencia, saude, total: inss + previdencia + outrasDeducoes },
+            deducoes: { inss, inssCalculado, previdencia, saude, educacao, dependentes: deducaoDependentes, total: inss + previdencia + outrasDeducoes },
             declaracao: comAporte,
             economia: {
                 total: comAporte.simplificada - comAporte.imposto,

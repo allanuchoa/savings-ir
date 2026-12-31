@@ -174,3 +174,24 @@ test('saúde deduz só o que não foi reembolsado', () => {
     const reembolsoMaior = calcular({ ...base, saude: { pago: 1000, reembolsado: 1500 } });
     assert.equal(reembolsoMaior.deducoes.saude, 0);
 });
+
+const comRenda = { ...semRenda, clt: clt({ salarioMensal: 10000 }) };
+
+test('educação tem limite por pessoa', () => {
+    const dependente = { nome: 'Filho', educacao: 1000, renda: 0 };
+    const r = calcular({ ...comRenda, educacaoTitular: 9000, dependentes: [dependente] });
+    assert.equal(reais(r.deducoes.educacao), 4561.5);
+    assert.equal(reais(r.deducoes.dependentes), 2275.08);
+});
+
+test('dependente sem renda reduz o imposto, e com renda pode aumentar', () => {
+    const [semRendaPropria] = calcular({ ...comRenda, dependentes: [{ nome: 'Filho', educacao: 0, renda: 0 }] }).dependentes;
+    assert.equal(reais(semRendaPropria.efeito), 625.65);
+
+    const r = calcular({ ...comRenda, dependentes: [{ nome: 'Mãe', educacao: 0, renda: 20000 }] });
+    assert.equal(r.renda.dependentes, 20000);
+    assert.equal(r.renda.tributavel, 140000);
+    assert.equal(r.pgbl.teto, 16800);
+    // 20.000 de renda, menos 2.400 de PGBL e 2.275,08 da dedução, a 27,5%
+    assert.equal(reais(r.dependentes[0].efeito), -4214.35);
+});
