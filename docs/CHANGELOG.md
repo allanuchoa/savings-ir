@@ -3,6 +3,7 @@
 ## [1.3.0] - 2026-12-31
 ### Adicionado
 - **Planos**: salvar um cálculo rápido como plano de um titular e ano, com lista, edição e exclusão. Convidados continuam só com o cálculo rápido. - (Autor: Agente de IA Claude Opus 5.6)
+- Planos do ano em andamento sugerem o aporte para os meses que faltam, e o ano seguinte pode copiar rendas e dependentes. Sem regras próprias do ano, o resultado é marcado como provisório.
 - `sql/001_schema_sir.sql` com as tabelas `sir_titulares` e `sir_planos`, acessíveis só pelo dono.
 
 ## [1.2.0] - 2026-12-31

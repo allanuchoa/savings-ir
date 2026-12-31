@@ -3,6 +3,29 @@
 (function () {
     'use strict';
 
+    // ---------- Regras dos planos, sem tela nem banco ----------
+
+    // Rendas e dependentes continuam; despesas, aportes e doações recomeçam do zero (padrões da página).
+    function copiarParaAnoSeguinte({ clt, empresas, dependentes }) {
+        return {
+            modo: 'planejar',
+            clt: clt && { ...clt, meses: 12, basicaMensal: 0, mesesBasica: 12 },
+            empresas: empresas.map((empresa) => ({ ...empresa, mesesProLabore: 12 })),
+            dependentes: dependentes.map((dependente) => ({ ...dependente, educacao: 0 }))
+        };
+    }
+
+    // Meses do ano que ainda aceitam aporte, contando o atual.
+    function mesesQueFaltam(ano, hoje) {
+        if (ano > hoje.getFullYear()) return 12;
+        return ano < hoje.getFullYear() ? 1 : 12 - hoje.getMonth();
+    }
+
+    if (typeof module !== 'undefined' && module.exports) {
+        module.exports = { copiarParaAnoSeguinte, mesesQueFaltam };
+        return;
+    }
+
     const el = (id) => document.getElementById(id);
     const PRIMEIRO_ANO = 2026;
 
@@ -96,6 +119,9 @@
 
     function desenharBarra() {
         el('planoTitulo').textContent = `${apelidoDe(atual)} · ${atual.ano}`;
+        const seguinte = planoSeguinte();
+        el('btnAnoSeguinte').textContent = seguinte ? `Abrir ${seguinte.ano}` : `Criar ${atual.ano + 1}`;
+        el('btnAnoSeguinte').hidden = !seguinte && atual.ano + 1 > ultimoAno();
         atualizarEstado();
     }
 
@@ -128,6 +154,8 @@
         }
     }
 
+    const planoSeguinte = () => planos.find((plano) => plano.titular_id === atual.titular_id && plano.ano === atual.ano + 1);
+    const ultimoAno = () => Math.max(new Date().getFullYear(), PRIMEIRO_ANO) + 1;
     const rotuloDoPlano = (plano) => String(plano.ano);
 
     // ---------- Navegação ----------
@@ -136,7 +164,8 @@
         atual = plano;
         naLista = false;
         definirAno(plano.ano);
-        preencherEntrada(plano.entrada);
+        const faltam = mesesQueFaltam(plano.ano, new Date());
+        preencherEntrada({ ...plano.entrada, mesesRestantes: Math.min(plano.entrada.mesesRestantes, faltam) });
         gravado = JSON.stringify(lerEntrada());
         desenhar();
         window.scrollTo(0, 0);
@@ -187,12 +216,25 @@
             opcao.value = nome;
             return opcao;
         }));
-        const hoje = new Date().getFullYear();
-        const ultimo = Math.max(hoje, PRIMEIRO_ANO) + 1;
+        const ultimo = ultimoAno();
         el('dialogoAno').replaceChildren(...Array.from({ length: ultimo - PRIMEIRO_ANO + 1 }, (_, i) => new Option(PRIMEIRO_ANO + i)));
-        el('dialogoAno').value = String(ano ?? Math.max(hoje, PRIMEIRO_ANO));
+        el('dialogoAno').value = String(ano ?? ultimo - 1);
+        el('dialogoApelido').readOnly = ano !== null;
+        el('dialogoAno').disabled = ano !== null;
+        el('dialogoCopiarLinha').hidden = ano === null;
+        el('dialogoCopiar').checked = true;
         mostrarMensagem('', false, 'dialogoErro');
         el('dialogoPlano').showModal();
+    }
+
+    function irParaAnoSeguinte() {
+        const seguinte = planoSeguinte();
+        if (seguinte) return abrir(seguinte);
+        if (!podeSair()) return;
+        const anterior = atual;
+        abrirDialogo(`Começar ${anterior.ano + 1}`,
+            () => (el('dialogoCopiar').checked ? copiarParaAnoSeguinte(anterior.entrada) : {}),
+            apelidoDe(anterior), anterior.ano + 1);
     }
 
     const normalizar = (texto) => texto.trim().toLowerCase();
@@ -209,7 +251,9 @@
                 titular = await executar(db.from('sir_titulares').insert({ apelido }).select('id, apelido').single());
                 titulares.push(titular);
             }
-            const plano = await executar(db.from('sir_planos').insert({ titular_id: titular.id, ano, entrada: entradaNova() }).select().single());
+            const base = { ...ENTRADA_VAZIA, ...entradaNova() };
+            const entrada = { ...base, mesesRestantes: ano > new Date().getFullYear() ? 12 : Math.min(base.mesesRestantes, mesesQueFaltam(ano, new Date())) };
+            const plano = await executar(db.from('sir_planos').insert({ titular_id: titular.id, ano, entrada }).select().single());
             planos.unshift(plano);
             el('dialogoPlano').close();
             if (!atual && !rapido) rapido = lerEntrada();
@@ -269,8 +313,9 @@
         el('abaRapido').addEventListener('click', irParaRapido);
         el('abaPlanos').addEventListener('click', irParaLista);
         el('btnSalvarComoPlano').addEventListener('click', () => abrirDialogo('Salvar como plano', lerEntrada));
-        el('btnNovoPlano').addEventListener('click', () => abrirDialogo('Novo plano', () => ENTRADA_VAZIA));
+        el('btnNovoPlano').addEventListener('click', () => abrirDialogo('Novo plano', () => ({ mesesRestantes: 12 })));
         el('btnSalvarPlano').addEventListener('click', salvar);
+        el('btnAnoSeguinte').addEventListener('click', irParaAnoSeguinte);
         el('btnExcluirPlano').addEventListener('click', excluirPlano);
         el('dialogoCancelar').addEventListener('click', () => el('dialogoPlano').close());
         el('dialogoForm').addEventListener('submit', criarPlano);

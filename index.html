@@ -222,6 +222,7 @@
                     <p id="planoEstado" role="status" class="text-xs text-slate-400"></p>
                 </div>
                 <button type="button" id="btnExcluirPlano" class="plano-botao plano-botao-perigo">Excluir</button>
+                <button type="button" id="btnAnoSeguinte" class="plano-botao"></button>
                 <button type="button" id="btnSalvarPlano" class="plano-botao plano-botao-principal">Salvar</button>
             </div>
 
@@ -332,6 +333,7 @@
             </div>
         </section>
 
+        <p id="avisoRegras" role="status" hidden class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"></p>
         <p id="avisoPgbl" role="status" hidden class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"></p>
 
         <div id="avisoLucros" role="status" hidden class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 space-y-1"></div>
@@ -457,12 +459,7 @@
                                 </label>
                                 <select id="mesesRestantesAporte" onchange="recalculateAll()"
                                     class="input-field w-full px-3 py-2 rounded-xl text-sm font-mono text-amber-300 bg-slate-900">
-                                    <option value="1">1 parcela (Dezembro)</option>
-                                    <option value="2">2 meses (Nov - Dez)</option>
-                                    <option value="3" selected>3 meses (Out - Nov - Dez)</option>
-                                    <option value="4">4 meses (Set a Dez)</option>
-                                    <option value="6">6 meses (Jul a Dez)</option>
-                                    <option value="12">12 meses (Ano todo)</option>
+                                    <!-- Preenchido via JS -->
                                 </select>
                                 <p class="text-[10px] text-slate-500 mt-1">O aporte é dividido entre estes meses</p>
                             </div>
@@ -811,6 +808,10 @@
                 <label for="dialogoAno" class="block text-xs font-medium text-slate-300 mb-1.5">Ano das rendas e despesas</label>
                 <select id="dialogoAno" class="input-field w-full px-3 py-2.5 rounded-xl text-sm text-white bg-slate-900"></select>
             </div>
+            <label id="dialogoCopiarLinha" hidden class="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
+                <input type="checkbox" id="dialogoCopiar" checked class="w-5 h-5 accent-emerald-500">
+                Copiar rendas e dependentes
+            </label>
             <p id="dialogoErro" role="alert" hidden></p>
             <div class="flex justify-end gap-2">
                 <button type="button" id="dialogoCancelar" class="plano-botao">Cancelar</button>
@@ -1055,6 +1056,9 @@
         }
 
         // Exemplo inicial: CLT de R$ 10 mil por mês, sem previdência e sem CNPJ
+        document.getElementById('mesesRestantesAporte').replaceChildren(...['dez', 'nov', 'out', 'set', 'ago', 'jul', 'jun', 'mai', 'abr', 'mar', 'fev', 'jan']
+            .map((mes, i) => new Option(i === 0 ? '1 mês (dez)' : `${i + 1} meses (${mes} a dez)`, i + 1)));
+
         const EXEMPLO = {
             clt: { salarioMensal: 10000, meses: 12, basicaMensal: 0, mesesBasica: 12, outrosTributaveis: 0 },
             aportesFeitos: 0,
@@ -1217,6 +1221,10 @@
                 : 'O PGBL não reduz seu imposto neste cenário: mesmo com o aporte, a declaração simplificada continua melhor.';
 
             renderAvisoLucros(alertas, regras);
+
+            const avisoRegras = document.getElementById('avisoRegras');
+            avisoRegras.hidden = !regras.provisorias;
+            avisoRegras.textContent = `Resultado provisório: ainda não temos as regras de ${anoDaTela}, e o cálculo usa as de ${regras.ano}.`;
 
             // Comparador entre declaração completa e simplificada
             document.getElementById('compDeducoes').innerHTML = [
@@ -1410,8 +1418,7 @@
         window.addEventListener('beforeprint', recalculateAll);
         window.onload = function () {
             lucide.createIcons();
-            renderPJList();
-            recalculateAll();
+            restaurarExemplo();
         };
     </script>
 
