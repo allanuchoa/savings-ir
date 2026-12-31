@@ -1,10 +1,11 @@
 # Savings IR
 
-Ferramenta estática do **Allan Workbench** para simular **PGBL e eficiência tributária** de
-pessoa física híbrida (CLT + CNPJs no Simples Nacional).
+Ferramenta estática do **Allan Workbench** para mostrar como **pagar menos imposto de renda**:
+PGBL, saúde, educação, dependentes, doações e pró-labore.
 
-Origem: `calculadora_pgbl_e_efici_ncia_tribut_ria_irpf.html` (versão standalone). O cálculo roda
-inteiro no navegador: nenhum valor é gravado ou enviado. A tela é responsiva (celular e desktop) e
+Origem: `calculadora_pgbl_e_efici_ncia_tribut_ria_irpf.html` (versão standalone). O cálculo
+roda no navegador. O cálculo rápido não grava nada; os planos são gravados no Supabase e só quem os
+criou os acessa. A tela é responsiva (celular e desktop) e
 o relatório sai em PDF pelo próprio navegador (**Exportar PDF** → salvar como PDF).
 
 ## Estrutura
@@ -15,6 +16,7 @@ regras.js                     regras fiscais por ano-calendário
 calculo.js                    cálculo, sem acesso a tela, rede ou banco
 tests/                        testes do cálculo
 config.js                     chaves públicas do Supabase + URL do portal
+planos.js                     planos gravados: lista, edição e exclusão
 supabase.js                   client Supabase (sessão compartilhada)
 .github/workflows/deploy.yml  deploy do GitHub Pages a cada push na main
 docs/PRD.md                   requisitos e fluxos
@@ -23,6 +25,7 @@ CLAUDE.md                     importa o AGENTS.md no Claude Code
 docs/agents/                  configuração das skills de engenharia
 docs/CHANGELOG.md             histórico
 sql/setup.sql                 registro no registry do portal (INSERT idempotente)
+sql/001_schema_sir.sql        tabelas dos planos
 ```
 
 > A UI herdada usa Tailwind via CDN e Lucide. É uma exceção consciente à regra de CSS vanilla,
@@ -60,6 +63,11 @@ Sem dependências: basta o Node 20 ou mais recente. O deploy só acontece se os 
 1. Repositório público `allanuchoa/savings-ir`.
 2. GitHub → Settings → Pages → **Source: GitHub Actions**.
 3. Push na `main` roda os testes e, se passarem, publica em `https://allanuchoa.github.io/savings-ir/`.
+
+## Banco dos planos
+
+Rodar `sql/001_schema_sir.sql` no SQL Editor do Supabase **antes** de publicar uma versão que use os
+planos. Pode ser reexecutado sem perder dados.
 
 ## Registro no portal
 

@@ -1,0 +1,286 @@
+// Planos gravados: titulares, anos e a troca entre o cálculo rápido e um plano aberto.
+// Usa da página: lerEntrada, preencherEntrada, definirAno, formatBRL. O cálculo não passa por aqui.
+(function () {
+    'use strict';
+
+    const el = (id) => document.getElementById(id);
+    const PRIMEIRO_ANO = 2026;
+
+    let db = null;
+    let titulares = [];
+    let planos = [];
+    let atual = null;          // plano aberto na tela, ou null no cálculo rápido
+    let gravado = '';          // entrada do plano como foi gravada, para saber se há alterações
+    let rapido = null;         // cálculo rápido guardado enquanto um plano está na tela
+    let naLista = false;
+    let ocupado = false;
+
+    // ---------- Banco ----------
+
+    function explicarErro(error) {
+        if (error.code === '23505') {
+            return error.message.includes('apelido') ? 'Já existe um titular com este apelido.' : 'Já existe um plano deste titular para este ano.';
+        }
+        if (error.code === '42501') return 'Seu acesso não permite gravar planos.';
+        if (/fetch|network/i.test(error.message || '')) return 'Sem conexão com o servidor. O que você digitou continua na tela: tente de novo.';
+        console.error('Planos:', error);
+        return 'Não foi possível concluir. O que você digitou continua na tela: tente de novo.';
+    }
+
+    async function executar(consulta) {
+        const { data, error } = await consulta;
+        if (error) throw error;
+        return data;
+    }
+
+    async function carregar() {
+        [titulares, planos] = await Promise.all([
+            executar(db.from('sir_titulares').select('id, apelido').order('apelido')),
+            executar(db.from('sir_planos').select('*').order('ano', { ascending: false }))
+        ]);
+    }
+
+    // Uma ação por vez; a falha aparece em `saida` e nada do que está na tela se perde.
+    async function tentar(acao, saida = 'planoMensagem') {
+        if (ocupado) return;
+        ocupado = true;
+        el('areaPlanos').setAttribute('aria-busy', 'true');
+        mostrarMensagem('', false, saida);
+        try {
+            await acao();
+        } catch (error) {
+            mostrarMensagem(explicarErro(error), true, saida);
+        } finally {
+            ocupado = false;
+            el('areaPlanos').removeAttribute('aria-busy');
+        }
+    }
+
+    // ---------- Tela ----------
+
+    function mostrarMensagem(texto, erro = false, id = 'planoMensagem') {
+        el(id).textContent = texto;
+        el(id).hidden = !texto;
+        el(id).className = `text-sm ${erro ? 'text-rose-300' : 'text-emerald-300'}`;
+    }
+
+    function criar(tag, classe, texto) {
+        const no = document.createElement(tag);
+        no.className = classe;
+        if (texto !== undefined) no.textContent = texto;
+        return no;
+    }
+
+    function botao(texto, aoClicar, classe = 'plano-botao') {
+        const no = criar('button', classe, texto);
+        no.type = 'button';
+        no.addEventListener('click', aoClicar);
+        return no;
+    }
+
+    const apelidoDe = (plano) => titulares.find((titular) => titular.id === plano.titular_id)?.apelido ?? '';
+    const alterado = () => atual !== null && JSON.stringify(lerEntrada()) !== gravado;
+    // Durante uma gravação não se troca de tela, para o resultado não cair no plano errado.
+    const podeSair = () => !ocupado && (!alterado() || confirm('Há alterações não salvas neste plano. Sair e descartar?'));
+
+    function desenhar() {
+        document.body.classList.toggle('vendo-lista', naLista);
+        el('abaRapido').setAttribute('aria-pressed', String(!naLista && !atual));
+        el('abaPlanos').setAttribute('aria-pressed', String(naLista || atual !== null));
+        el('btnSalvarComoPlano').hidden = naLista || atual !== null;
+        el('barraPlano').hidden = naLista || atual === null;
+        el('listaPlanos').hidden = !naLista;
+        if (naLista) desenharLista();
+        if (atual) desenharBarra();
+    }
+
+    function desenharBarra() {
+        el('planoTitulo').textContent = `${apelidoDe(atual)} · ${atual.ano}`;
+        atualizarEstado();
+    }
+
+    function atualizarEstado() {
+        if (!atual) return;
+        const mudou = alterado();
+        el('planoEstado').textContent = mudou ? 'Alterações não salvas' : 'Salvo';
+        el('planoEstado').className = `text-xs ${mudou ? 'text-amber-300' : 'text-slate-400'}`;
+        el('btnSalvarPlano').disabled = !mudou;
+    }
+
+    function desenharLista() {
+        const lista = el('listaTitulares');
+        lista.replaceChildren(...titulares.map((titular) => {
+            const dele = planos.filter((plano) => plano.titular_id === titular.id);
+            const cartao = criar('div', 'glass-card rounded-2xl p-4 sm:p-5 space-y-3');
+            const topo = criar('div', 'flex items-center justify-between gap-3');
+            topo.append(
+                criar('h3', 'text-base font-bold text-white break-words min-w-0', titular.apelido),
+                botao('Excluir titular', () => excluirTitular(titular, dele.length), 'plano-botao plano-botao-perigo')
+            );
+            const anos = criar('div', 'flex flex-wrap gap-2');
+            anos.append(...dele.map((plano) => botao(rotuloDoPlano(plano), () => abrir(plano))));
+            if (dele.length === 0) anos.append(criar('p', 'text-xs text-slate-400', 'Nenhum plano.'));
+            cartao.append(topo, anos);
+            return cartao;
+        }));
+        if (titulares.length === 0) {
+            lista.append(criar('p', 'text-sm text-slate-400', 'Você ainda não tem planos. Crie um para cada pessoa cuja declaração você acompanha.'));
+        }
+    }
+
+    const rotuloDoPlano = (plano) => String(plano.ano);
+
+    // ---------- Navegação ----------
+
+    function mostrarNaTela(plano) {
+        atual = plano;
+        naLista = false;
+        definirAno(plano.ano);
+        preencherEntrada(plano.entrada);
+        gravado = JSON.stringify(lerEntrada());
+        desenhar();
+        window.scrollTo(0, 0);
+    }
+
+    function abrir(plano) {
+        if (!podeSair()) return;
+        if (!atual && !rapido) rapido = lerEntrada();
+        mostrarMensagem('');
+        mostrarNaTela(plano);
+    }
+
+    function fecharTela() {
+        atual = null;
+        definirAno(null);
+        if (rapido) preencherEntrada(rapido);
+        rapido = null;
+    }
+
+    function irParaRapido() {
+        if (!podeSair()) return;
+        if (atual) fecharTela();
+        naLista = false;
+        mostrarMensagem('');
+        desenhar();
+    }
+
+    function irParaLista() {
+        if (naLista || !podeSair()) return;
+        if (atual) fecharTela();
+        naLista = true;
+        mostrarMensagem('');
+        desenhar();
+        // outra aba ou outro aparelho pode ter mudado os planos
+        carregar().then(desenhar, (error) => mostrarMensagem(explicarErro(error), true));
+    }
+
+    // ---------- Ações ----------
+
+    let entradaNova = null;    // função que devolve os dados do plano a criar
+
+    function abrirDialogo(titulo, dados, apelido = '', ano = null) {
+        entradaNova = dados;
+        el('dialogoTitulo').textContent = titulo;
+        el('dialogoApelido').value = apelido;
+        el('dialogoApelidos').replaceChildren(...titulares.map(({ apelido: nome }) => {
+            const opcao = document.createElement('option');
+            opcao.value = nome;
+            return opcao;
+        }));
+        const hoje = new Date().getFullYear();
+        const ultimo = Math.max(hoje, PRIMEIRO_ANO) + 1;
+        el('dialogoAno').replaceChildren(...Array.from({ length: ultimo - PRIMEIRO_ANO + 1 }, (_, i) => new Option(PRIMEIRO_ANO + i)));
+        el('dialogoAno').value = String(ano ?? Math.max(hoje, PRIMEIRO_ANO));
+        mostrarMensagem('', false, 'dialogoErro');
+        el('dialogoPlano').showModal();
+    }
+
+    const normalizar = (texto) => texto.trim().toLowerCase();
+
+    async function criarPlano(evento) {
+        evento.preventDefault();
+        const apelido = el('dialogoApelido').value.trim();
+        const ano = Number(el('dialogoAno').value);
+        if (!apelido) return mostrarMensagem('Informe um apelido.', true, 'dialogoErro');
+
+        await tentar(async () => {
+            let titular = titulares.find((item) => normalizar(item.apelido) === normalizar(apelido));
+            if (!titular) {
+                titular = await executar(db.from('sir_titulares').insert({ apelido }).select('id, apelido').single());
+                titulares.push(titular);
+            }
+            const plano = await executar(db.from('sir_planos').insert({ titular_id: titular.id, ano, entrada: entradaNova() }).select().single());
+            planos.unshift(plano);
+            el('dialogoPlano').close();
+            if (!atual && !rapido) rapido = lerEntrada();
+            mostrarNaTela(plano);
+            mostrarMensagem('Plano criado.');
+        }, 'dialogoErro');
+    }
+
+    async function gravar(campos) {
+        const plano = await executar(db.from('sir_planos').update(campos).eq('id', atual.id).select().single());
+        planos = planos.map((item) => (item.id === plano.id ? plano : item));
+        atual = plano;
+    }
+
+    function salvar() {
+        return tentar(async () => {
+            const entrada = lerEntrada();
+            await gravar({ entrada });
+            gravado = JSON.stringify(entrada);
+            desenhar();
+            mostrarMensagem('Plano salvo.');
+        });
+    }
+
+    function excluirPlano() {
+        if (!confirm(`Excluir o plano ${el('planoTitulo').textContent}? Não dá para desfazer.`)) return;
+        tentar(async () => {
+            await executar(db.from('sir_planos').delete().eq('id', atual.id));
+            planos = planos.filter((plano) => plano.id !== atual.id);
+            fecharTela();
+            naLista = true;
+            desenhar();
+            mostrarMensagem('Plano excluído.');
+        });
+    }
+
+    function excluirTitular(titular, quantidade) {
+        const planosDela = quantidade === 0 ? '' : ` e ${quantidade} ${quantidade === 1 ? 'plano' : 'planos'}`;
+        if (!confirm(`Excluir ${titular.apelido}${planosDela}? Não dá para desfazer.`)) return;
+        tentar(async () => {
+            await executar(db.from('sir_titulares').delete().eq('id', titular.id));
+            titulares = titulares.filter((item) => item !== titular);
+            planos = planos.filter((plano) => plano.titular_id !== titular.id);
+            desenhar();
+            mostrarMensagem('Titular excluído.');
+        });
+    }
+
+    // ---------- Início ----------
+
+    async function iniciar() {
+        db = getSupabaseClient();
+        const { data } = (await db?.auth.getSession()) ?? {};
+        // Convidado usa só o cálculo rápido; o banco também recusa a gravação.
+        if (!data?.session || data.session.user.is_anonymous) return;
+
+        el('abaRapido').addEventListener('click', irParaRapido);
+        el('abaPlanos').addEventListener('click', irParaLista);
+        el('btnSalvarComoPlano').addEventListener('click', () => abrirDialogo('Salvar como plano', lerEntrada));
+        el('btnNovoPlano').addEventListener('click', () => abrirDialogo('Novo plano', () => ENTRADA_VAZIA));
+        el('btnSalvarPlano').addEventListener('click', salvar);
+        el('btnExcluirPlano').addEventListener('click', excluirPlano);
+        el('dialogoCancelar').addEventListener('click', () => el('dialogoPlano').close());
+        el('dialogoForm').addEventListener('submit', criarPlano);
+        window.addEventListener('beforeunload', (evento) => { if (alterado()) evento.preventDefault(); });
+        window.aoRecalcular = atualizarEstado;
+
+        el('areaPlanos').hidden = false;
+        desenhar();
+        await tentar(carregar);
+    }
+
+    window.addEventListener('load', iniciar);
+})();

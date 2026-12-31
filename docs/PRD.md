@@ -2,30 +2,32 @@
 
 ## Problema
 
-Pessoa física híbrida (CLT + CNPJs no Simples Nacional) precisa decidir quanto aportar em PGBL
-para maximizar a restituição do IRPF, respeitando o teto de 12% da renda bruta tributável.
+A pessoa física quer pagar menos IR dentro da lei, mas não sabe quais deduções compensam, qual modelo
+de declaração entregar nem quanto ainda pode fazer antes do fim do ano.
 
 ## Usuário
 
-- Profissional com salário CLT e um ou mais CNPJs no Simples Nacional.
-- Quer comparar o cenário atual com o aporte necessário e ver o efeito no caixa mensal.
+- Quem tem renda CLT, pró-labore ou os dois, com ou sem dependentes.
+- Quem cuida da declaração de mais de uma pessoa da família.
 
 ## Fluxos
 
-1. Informar renda CLT, meses, PGBL já aportado e meses restantes no ano.
-2. Adicionar CNPJs (pró-labore e lucros isentos) para ampliar o teto de 12%.
-3. Ver KPIs: renda tributável, teto de 12%, aporte adicional, economia/restituição.
-4. Conferir a tabela mensal com a distribuição do aporte e o total anual.
-5. Restaurar o exemplo inicial.
+1. **Cálculo rápido**: informar rendas e PGBL e ver a economia, o melhor modelo de declaração e o
+   aporte sugerido. Saúde, educação, dependentes e doações ficam em um bloco recolhido. Nada é gravado.
+2. **Planos**: salvar o cálculo como plano de um titular e ano, editar e excluir.
+3. Exportar o resultado em PDF.
 
 ## Requisitos funcionais
 
-- Cálculo 100% local, sem persistência e sem chamadas de escrita.
-- Máscara e formatação BRL; recálculo ao editar qualquer campo.
+- Cálculo no navegador, com as regras fiscais separadas por ano-calendário.
+- No máximo um plano por titular e ano, visível só para quem o criou.
+- São gravados só apelidos, ano e valores totais.
+- Convidados do portal usam só o cálculo rápido.
 - Estado inicial com um exemplo genérico: CLT de R$ 10 mil por mês, sem previdência e sem CNPJ.
 - Acesso somente com sessão ativa do Workbench (redirect ao portal caso contrário).
 
 ## Fora de escopo
 
-- Histórico de simulações, multiusuário, exportação e integrações fiscais.
+- Pensão alimentícia, livro-caixa, declaração conjunta e tributação de lucros distribuídos.
+- Compartilhamento de planos e integrações fiscais.
 - Substituir apuração oficial da Receita Federal.

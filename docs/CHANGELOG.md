@@ -1,5 +1,10 @@
 # Changelog — Savings IR
 
+## [1.3.0] - 2026-12-31
+### Adicionado
+- **Planos**: salvar um cálculo rápido como plano de um titular e ano, com lista, edição e exclusão. Convidados continuam só com o cálculo rápido. - (Autor: Agente de IA Claude Opus 5.6)
+- `sql/001_schema_sir.sql` com as tabelas `sir_titulares` e `sir_planos`, acessíveis só pelo dono.
+
 ## [1.2.0] - 2026-12-31
 ### Adicionado
 - Imposto calculado pela tabela completa de 2026, com a redução para rendas de até R$ 88.200, nos dois modelos de declaração. As regras ficam em `regras.js`, por ano-calendário.

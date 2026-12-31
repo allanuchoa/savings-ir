@@ -5,7 +5,8 @@ Ferramenta isolada do Allan Workbench. Siga as regras globais em `0. login porta
 ## Escopo
 
 - Simulador de PGBL e eficiência tributária (CLT + PJ Simples Nacional).
-- Todo o cálculo é client-side e efêmero: não há tabela de dados, persistência ou upload.
+- O cálculo é client-side. O cálculo rápido não grava nada; os planos são gravados nas tabelas `sir_`
+  (ADR 0001).
 - A UI herdada é single-file (`index.html`) com Tailwind CDN e Lucide. Exceção registrada com
   `shortcut:`; não adicione novas dependências de UI.
 
@@ -16,10 +17,14 @@ Ferramenta isolada do Allan Workbench. Siga as regras globais em `0. login porta
 - O script do bridge é injetado a partir de `CONFIG.PORTAL_URL`; não copiar o arquivo para cá.
 - `sql/setup.sql` só faz `INSERT` em `applications` e `user_applications`. Nunca recriar policies
   dessas tabelas (risco de recursão `42P17` e queda do portal).
+- As tabelas da ferramenta ficam em `sql/001_schema_sir.sql`, reexecutável, com acesso só do dono e
+  sem convidados. O mantenedor revisa e executa o SQL.
+- Os planos guardam só apelidos, ano e valores totais. Texto digitado pelo usuário nunca vira HTML.
 
 ## Ao alterar
 
 - Preserve os IDs usados pelo JS inline (`kpi*`, `in*`, `tabelaMensalBody`, etc.).
+- Os planos ficam em `planos.js`.
 - O cálculo fica em `calculo.js`, sem acesso a tela, rede ou banco. Mude-o com teste em `tests/` e
   rode `node --test`.
 - Rode a página por HTTP local e confira os KPIs, a tabela mensal e o reset.

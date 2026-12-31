@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Savings IR - Allan Workbench</title>
-    <meta name="description" content="Simulador de PGBL e eficiência tributária para pessoa física híbrida (CLT + CNPJs no Simples Nacional). Cálculo local, nada é gravado.">
+    <meta name="description" content="Simulador de PGBL e eficiência tributária para pessoa física híbrida (CLT + CNPJs no Simples Nacional). O cálculo roda no navegador.">
     <!-- shortcut: Tailwind CDN vem da versão standalone da calculadora; migrar para CSS vanilla quando a UI estabilizar -->
     <script src="https://cdn.tailwindcss.com"></script>
 
@@ -92,6 +92,21 @@
             input, select { font-size: 16px !important; }
             button { min-height: 40px; }
         }
+        /* Planos */
+        [hidden] { display: none !important; }
+        .vendo-lista main > :not(#areaPlanos), .vendo-lista .so-calculo { display: none !important; }
+        .plano-botao {
+            display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 14px;
+            border-radius: 12px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0;
+            font-size: 12px; font-weight: 600; cursor: pointer;
+        }
+        .plano-botao:hover:not(:disabled) { background: #334155; }
+        .plano-botao:disabled { opacity: .45; cursor: default; }
+        .plano-botao:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+        .plano-botao[aria-pressed="true"], .plano-botao-principal { background: #059669; border-color: #10b981; color: #fff; }
+        .plano-botao-principal:hover:not(:disabled) { background: #047857; }
+        .plano-botao-perigo { background: transparent; border-color: transparent; color: #fb7185; }
+
         summary { list-style: none; }
         summary::marker { content: ''; }
         summary::-webkit-details-marker { display: none; }
@@ -166,15 +181,15 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">Simulador PGBL &amp; Eficiência Tributária</h1>
                         <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            IRPF 2026 / 2027
+                            IRPF <span data-ano="0"></span> / <span data-ano="1"></span>
                         </span>
                     </div>
                     <p class="hidden sm:block text-xs sm:text-sm text-slate-400">Como pagar menos imposto de renda: pessoa física (CLT + Múltiplos CNPJs no Simples Nacional)</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
-                <button onclick="restaurarExemplo()" title="Restaurar exemplo inicial" aria-label="Restaurar exemplo inicial" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer active:scale-95 shrink-0">
+            <div class="so-calculo flex items-center gap-2 overflow-x-auto pb-0.5">
+                <button onclick="restaurarExemplo()" id="btnRestaurar" title="Restaurar exemplo inicial" aria-label="Restaurar exemplo inicial" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer active:scale-95 shrink-0">
                     <i data-lucide="rotate-ccw" class="w-4 h-4 text-emerald-400"></i>
                     <span>Restaurar</span>
                 </button>
@@ -193,11 +208,39 @@
 
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5 sm:space-y-8">
 
+        <!-- Planos: só aparece para quem pode gravar (planos.js) -->
+        <section id="areaPlanos" hidden aria-label="Planos" class="print-hide space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="abaRapido" class="plano-botao">Cálculo rápido</button>
+                <button type="button" id="abaPlanos" class="plano-botao">Planos</button>
+                <button type="button" id="btnSalvarComoPlano" class="plano-botao sm:ml-auto">Salvar como plano</button>
+            </div>
+
+            <div id="barraPlano" hidden class="glass-card rounded-2xl p-4 flex flex-wrap items-center gap-3">
+                <div class="min-w-0 mr-auto">
+                    <h2 id="planoTitulo" class="text-lg font-bold text-white break-words"></h2>
+                    <p id="planoEstado" role="status" class="text-xs text-slate-400"></p>
+                </div>
+                <button type="button" id="btnExcluirPlano" class="plano-botao plano-botao-perigo">Excluir</button>
+                <button type="button" id="btnSalvarPlano" class="plano-botao plano-botao-principal">Salvar</button>
+            </div>
+
+            <p id="planoMensagem" role="status" hidden></p>
+
+            <div id="listaPlanos" hidden class="space-y-4">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="text-lg font-bold text-white">Planos</h2>
+                    <button type="button" id="btnNovoPlano" class="plano-botao plano-botao-principal">Novo plano</button>
+                </div>
+                <div id="listaTitulares" class="space-y-3"></div>
+            </div>
+        </section>
+
         <!-- Cabecalho do relatorio impresso -->
         <div class="print-only print-head">
             <div class="print-brand">Allan Workbench · Savings IR</div>
             <h1>Simulação PGBL &amp; Eficiência Tributária</h1>
-            <p>Pessoa física híbrida (CLT + CNPJs no Simples Nacional) · Ano-calendário 2026</p>
+            <p>Pessoa física híbrida (CLT + CNPJs no Simples Nacional) · Ano-calendário <span data-ano="0"></span></p>
             <p id="printData" class="print-date"></p>
         </div>
 
@@ -404,7 +447,7 @@
                                     <input type="number" id="pgblVoluntariaJaFeita" step="100" min="0" value="0.00" oninput="recalculateAll()"
                                         class="input-field w-full pl-8 pr-2 py-2 rounded-xl text-sm font-mono text-white">
                                 </div>
-                                <p class="text-[10px] text-slate-500 mt-1">Aportes avulsos já realizados em 2026</p>
+                                <p class="text-[10px] text-slate-500 mt-1">Aportes avulsos já realizados em <span data-ano="0"></span></p>
                             </div>
 
                             <!-- Meses Restantes para Diluição da Proposta -->
@@ -574,7 +617,7 @@
                             <h3 class="text-lg font-bold text-white">Memória de Cálculo PGBL (Limite 12%)</h3>
                         </div>
                         <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 font-mono text-xs border border-slate-700">
-                            Ano-Calendário 2026
+                            Ano-Calendário <span data-ano="0"></span>
                         </span>
                     </div>
 
@@ -702,7 +745,7 @@
             </div>
         </div>
 
-        <!-- SEÇÃO 3: CRONOGRAMA MENSAL (01/2026 A 12/2026) -->
+        <!-- SEÇÃO 3: CRONOGRAMA MENSAL -->
         <section class="glass-card rounded-2xl p-4 sm:p-6 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
                 <div class="flex items-center gap-3">
@@ -710,7 +753,7 @@
                         <i data-lucide="calendar-range" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-base font-bold text-white">Cronograma Mensal de Contribuições (Jan/2026 a Dez/2026)</h3>
+                        <h3 class="text-base font-bold text-white">Cronograma Mensal de Contribuições (<span data-ano="0"></span>)</h3>
                         <p class="text-xs text-slate-400">Simulação mês a mês da renda, das contribuições e do aporte proposto</p>
                     </div>
                 </div>
@@ -755,6 +798,27 @@
 
     </main>
 
+    <dialog id="dialogoPlano" aria-labelledby="dialogoTitulo" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-200 backdrop:bg-black/60">
+        <form id="dialogoForm" class="space-y-4">
+            <h2 id="dialogoTitulo" class="text-lg font-bold text-white"></h2>
+            <div>
+                <label for="dialogoApelido" class="block text-xs font-medium text-slate-300 mb-1.5">Titular (apelido)</label>
+                <input type="text" id="dialogoApelido" list="dialogoApelidos" maxlength="40" required autocomplete="off" class="input-field w-full px-3 py-2.5 rounded-xl text-sm text-white">
+                <datalist id="dialogoApelidos"></datalist>
+                <p class="text-[11px] text-slate-400 mt-1">Use só apelidos, também para dependentes e empresas. Não grave CPF nem nome completo.</p>
+            </div>
+            <div>
+                <label for="dialogoAno" class="block text-xs font-medium text-slate-300 mb-1.5">Ano das rendas e despesas</label>
+                <select id="dialogoAno" class="input-field w-full px-3 py-2.5 rounded-xl text-sm text-white bg-slate-900"></select>
+            </div>
+            <p id="dialogoErro" role="alert" hidden></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" id="dialogoCancelar" class="plano-botao">Cancelar</button>
+                <button type="submit" class="plano-botao plano-botao-principal">Criar plano</button>
+            </div>
+        </form>
+    </dialog>
+
     <script src="regras.js"></script>
     <script src="calculo.js"></script>
     <script>
@@ -763,6 +827,7 @@
         let nextPjId = 1;
         let dependentes = [];
         let nextDependenteId = 1;
+        let anoDaTela = Calculo.regrasDoAno(Infinity).ano; // muda ao abrir um plano de outro ano
         let inssInformado = null; // null = usar o INSS calculado
 
         // Formatação de moeda BRL
@@ -1002,12 +1067,20 @@
             doacoesFeitas: 0
         };
 
+        const ENTRADA_VAZIA = { ...EXEMPLO, clt: { ...EXEMPLO.clt, salarioMensal: 0 } };
+
+        // Sem ano, volta ao mais recente com regras. Quem chama preenche os campos em seguida.
+        function definirAno(ano) {
+            anoDaTela = ano ?? Calculo.regrasDoAno(Infinity).ano;
+        }
+
         function restaurarExemplo() {
             preencherEntrada(EXEMPLO);
         }
 
         // Caminho inverso de lerEntrada: põe os dados nos campos e recalcula
-        function preencherEntrada(entrada) {
+        function preencherEntrada(dados) {
+            const entrada = { ...EXEMPLO, ...dados };
             const dinheiro = (id, valor) => { document.getElementById(id).value = (valor || 0).toFixed(2); };
             const clt = entrada.clt || { ...EXEMPLO.clt, salarioMensal: 0 };
             document.getElementById('toggleCLT').checked = entrada.clt !== null;
@@ -1085,7 +1158,8 @@
                 document.getElementById(id).classList.toggle('pointer-events-none', !hasCLT);
             });
 
-            const regras = Calculo.regrasDoAno(Infinity);
+            const regras = Calculo.regrasDoAno(anoDaTela);
+            document.querySelectorAll('[data-ano]').forEach((no) => { no.textContent = anoDaTela + Number(no.dataset.ano); });
             const { renda, empresas, dependentes: efeitos, pgbl, deducoes, economia, declaracao, destinacao, alertas, cronograma } = Calculo.calcular(lerEntrada(), regras);
 
             document.getElementById('labelTotalBasicaAnual').textContent = formatBRL(pgbl.basica);
@@ -1183,6 +1257,7 @@
             renderMonthlyTable(cronograma, renda, pgbl);
 
             buildPrintSummary(deducoes, empresas);
+            window.aoRecalcular?.();
         }
 
         function renderAvisoLucros({ empresasAcimaDoLimite, rendaAnualAlta }, regras) {
@@ -1241,7 +1316,7 @@
             const tfoot = document.getElementById('tabelaMensalFoot');
 
             tbody.innerHTML = cronograma.map((linha) => {
-                const mesStr = String(linha.mes).padStart(2, '0') + '/2026';
+                const mesStr = String(linha.mes).padStart(2, '0') + '/' + anoDaTela;
                 const isProposalMonth = linha.temAporte;
                 const rowClass = isProposalMonth
                     ? 'bg-amber-500/10 hover:bg-amber-500/15 transition-colors'
@@ -1265,7 +1340,7 @@
 
             tfoot.innerHTML = `
                 <tr>
-                    <td class="py-3.5 px-3 text-emerald-400">TOTAL ANUAL (2026)</td>
+                    <td class="py-3.5 px-3 text-emerald-400">TOTAL ANUAL (${anoDaTela})</td>
                     <td class="py-3.5 px-3 text-right">${formatBRL(renda.salarios)}</td>
                     <td class="py-3.5 px-3 text-right text-indigo-300">${formatBRL(renda.proLabore)}</td>
                     <td class="py-3.5 px-3 text-right text-slate-200">${formatBRL(pgbl.basica)}</td>
@@ -1343,6 +1418,7 @@
     <!-- Configuracoes locais e client Supabase (sessao compartilhada do Workbench) -->
     <script src="config.js"></script>
     <script src="supabase.js"></script>
+    <script src="planos.js"></script>
 
     <!-- Injeta dinamicamente o App Bridge (header e validacao SSO) do Portal -->
     <script>
