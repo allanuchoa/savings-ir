@@ -6,6 +6,7 @@
 - Aviso quando o PGBL não reduz o imposto.
 - INSS do ano pode ser trocado pelo valor do informe de rendimentos.
 - Custo líquido do pró-labore em cada empresa: IR e INSS menos a economia do espaço extra no PGBL.
+- Bloco recolhido **Outras deduções e doações**, com despesas de saúde.
 - Testes automáticos do cálculo (`node --test`), que rodam antes do deploy. - (Autor: Agente de IA Claude Opus 5.6)
 
 ### Modificado

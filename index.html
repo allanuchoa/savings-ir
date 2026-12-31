@@ -488,6 +488,39 @@
                     </div>
                 </div>
 
+                <!-- SEÇÃO 3: OUTRAS DEDUÇÕES E DOAÇÕES (recolhida) -->
+                <details id="outrasDeducoes" class="group glass-card rounded-2xl p-4 sm:p-6">
+                    <summary class="flex items-center gap-3 cursor-pointer select-none">
+                        <i data-lucide="heart-pulse" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+                        <span>
+                            <span class="block text-base font-bold text-white">3. Outras deduções e doações</span>
+                            <span class="block text-xs text-slate-400">Opcional: abra se você teve algum destes gastos</span>
+                        </span>
+                        <span class="ml-auto text-slate-500 text-xs transition-transform group-open:rotate-180">▾</span>
+                    </summary>
+
+                    <div class="mt-5 space-y-6">
+                        <section class="space-y-3 pt-4 border-t border-slate-800">
+                            <h4 class="text-sm font-semibold text-white">Saúde</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="saudePago" class="block text-xs font-medium text-slate-300 mb-1.5">Total pago no ano (R$)</label>
+                                    <input type="number" id="saudePago" step="0.01" min="0" value="0.00" oninput="recalculateAll()"
+                                        class="input-field w-full px-3 py-2 rounded-xl text-sm font-mono text-white">
+                                </div>
+                                <div>
+                                    <label for="saudeReembolsado" class="block text-xs font-medium text-slate-300 mb-1.5">Total reembolsado (R$)</label>
+                                    <input type="number" id="saudeReembolsado" step="0.01" min="0" value="0.00" oninput="recalculateAll()"
+                                        class="input-field w-full px-3 py-2 rounded-xl text-sm font-mono text-white">
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-400 leading-relaxed">
+                                Some consultas, exames, internações, dentista e plano de saúde, seus e dos dependentes desta declaração. As despesas do parto de um filho comum podem ser deduzidas por qualquer um dos pais. <strong class="text-slate-300">Não entram</strong> remédios de farmácia nem vacinas, a não ser na conta do hospital.
+                            </p>
+                        </section>
+                    </div>
+                </details>
+
             </div>
 
             <!-- COLUNA DIREITA: SIMULADOR DETALHADO, REGRAS E DIAGNÓSTICO (5 COLUNAS) -->
@@ -844,18 +877,42 @@
         }
 
         // Exemplo inicial: CLT de R$ 10 mil por mês, sem previdência e sem CNPJ
-        function restaurarExemplo() {
-            document.getElementById('toggleCLT').checked = true;
-            document.getElementById('cltSalarioMensal').value = '10000.00';
-            document.getElementById('cltMesesAno').value = '12';
-            document.getElementById('cltContribuicaoBasicaMensal').value = '0.00';
-            document.getElementById('cltMesesBasica').value = '12';
-            document.getElementById('cltOutrosTributaveis').value = '0.00';
-            document.getElementById('pgblVoluntariaJaFeita').value = '0.00';
-            document.getElementById('mesesRestantesAporte').value = '3';
+        const EXEMPLO = {
+            clt: { salarioMensal: 10000, meses: 12, basicaMensal: 0, mesesBasica: 12, outrosTributaveis: 0 },
+            aportesFeitos: 0,
+            inssInformado: null,
+            mesesRestantes: 3,
+            empresas: [],
+            saude: { pago: 0, reembolsado: 0 }
+        };
 
-            inssInformado = null;
-            pjList = [];
+        function restaurarExemplo() {
+            preencherEntrada(EXEMPLO);
+        }
+
+        // Caminho inverso de lerEntrada: põe os dados nos campos e recalcula
+        function preencherEntrada(entrada) {
+            const dinheiro = (id, valor) => { document.getElementById(id).value = (valor || 0).toFixed(2); };
+            const clt = entrada.clt || { ...EXEMPLO.clt, salarioMensal: 0 };
+            document.getElementById('toggleCLT').checked = entrada.clt !== null;
+            dinheiro('cltSalarioMensal', clt.salarioMensal);
+            document.getElementById('cltMesesAno').value = clt.meses;
+            dinheiro('cltContribuicaoBasicaMensal', clt.basicaMensal);
+            document.getElementById('cltMesesBasica').value = clt.mesesBasica;
+            dinheiro('cltOutrosTributaveis', clt.outrosTributaveis);
+            dinheiro('pgblVoluntariaJaFeita', entrada.aportesFeitos);
+            document.getElementById('mesesRestantesAporte').value = entrada.mesesRestantes;
+            dinheiro('saudePago', entrada.saude.pago);
+            dinheiro('saudeReembolsado', entrada.saude.reembolsado);
+
+            inssInformado = entrada.inssInformado;
+            pjList = entrada.empresas.map((empresa) => ({
+                id: nextPjId++,
+                nome: empresa.nome,
+                proLaboreMensal: empresa.proLaboreMensal,
+                mesesProLabore: empresa.mesesProLabore,
+                lucroIsentoMensal: empresa.lucroMensal
+            }));
             renderPJList();
             recalculateAll();
         }
@@ -876,7 +933,9 @@
                 aportesFeitos: numero('pgblVoluntariaJaFeita'),
                 inssInformado,
                 mesesRestantes: inteiro('mesesRestantesAporte') || 3,
+                saude: { pago: numero('saudePago'), reembolsado: numero('saudeReembolsado') },
                 empresas: pjList.map((pj) => ({
+                    nome: pj.nome,
                     proLaboreMensal: pj.proLaboreMensal || 0,
                     mesesProLabore: pj.mesesProLabore || 0,
                     lucroMensal: pj.lucroIsentoMensal || 0
@@ -957,8 +1016,9 @@
             // Comparador entre declaração completa e simplificada
             document.getElementById('compDeducoes').innerHTML = [
                 [informado ? 'INSS no ano (informado)' : 'INSS no ano (calculado)', deducoes.inss],
-                ['Previdência, com o aporte', deducoes.previdencia]
-            ].map(([rotulo, valor]) => `
+                ['Previdência, com o aporte', deducoes.previdencia],
+                ['Saúde, sem o reembolsado', deducoes.saude]
+            ].filter(([, valor], i) => i < 2 || valor > 0).map(([rotulo, valor]) => `
                 <div class="flex justify-between gap-3 text-xs">
                     <span class="text-slate-400">${rotulo}:</span>
                     <span class="font-mono text-slate-200">${formatBRL(valor)}</span>
@@ -1058,6 +1118,12 @@
                 ['Meses restantes para o aporte', int('mesesRestantesAporte')],
                 [inssInformado === null ? 'INSS no ano (calculado)' : 'INSS no ano (informado)', formatBRL(deducoes.inss)]
             ];
+
+            const saudePago = parseFloat(document.getElementById('saudePago').value) || 0;
+            if (saudePago > 0) items.push(
+                ['Saúde: total pago', formatBRL(saudePago)],
+                ['Saúde: total reembolsado', money('saudeReembolsado')]
+            );
 
             pjList.forEach(function (pj, i) {
                 items.push(

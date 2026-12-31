@@ -104,10 +104,12 @@
 
         const inssCalculado = inssAnual(rendaMensal, regras);
         const inss = entrada.inssInformado ?? inssCalculado;
+        const saude = Math.max(0, (entrada.saude?.pago ?? 0) - (entrada.saude?.reembolsado ?? 0));
+        const outrasDeducoes = saude;
         const deduzidoHoje = Math.min(teto, jaAportado);
         const previdencia = deduzidoHoje + falta;
-        const hoje = apurar(tributavel, inss + deduzidoHoje, regras);
-        const comAporte = apurar(tributavel, inss + previdencia, regras);
+        const hoje = apurar(tributavel, inss + deduzidoHoje + outrasDeducoes, regras);
+        const comAporte = apurar(tributavel, inss + previdencia + outrasDeducoes, regras);
         const doAporte = hoje.imposto - comAporte.imposto;
 
         // Quanto custa o pró-labore de uma empresa, mantido todo o resto.
@@ -115,8 +117,8 @@
             const outras = empresas.filter((outra) => outra !== empresa);
             const inssDela = inssCalculado - inssAnual(distribuirRenda(clt, outras), regras);
             const previdenciaSem = Math.min(teto - empresa.aumentoDoTeto, previdencia);
-            const sem = apurar(tributavel - empresa.proLabore, Math.max(0, inss - inssDela) + previdenciaSem, regras);
-            const semEspacoExtra = apurar(tributavel, inss + previdenciaSem, regras);
+            const sem = apurar(tributavel - empresa.proLabore, Math.max(0, inss - inssDela) + previdenciaSem + outrasDeducoes, regras);
+            const semEspacoExtra = apurar(tributavel, inss + previdenciaSem + outrasDeducoes, regras);
 
             const ir = semEspacoExtra.imposto - sem.imposto;
             const economiaPgbl = semEspacoExtra.imposto - comAporte.imposto;
@@ -152,7 +154,7 @@
                 percentualDaRenda,
                 reduzImposto: doAporte > CENTAVO
             },
-            deducoes: { inss, inssCalculado, previdencia, total: inss + previdencia },
+            deducoes: { inss, inssCalculado, previdencia, saude, total: inss + previdencia + outrasDeducoes },
             declaracao: comAporte,
             economia: {
                 total: comAporte.simplificada - comAporte.imposto,

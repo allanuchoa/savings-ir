@@ -164,3 +164,13 @@ test('com aportes já feitos acima do teto, o espaço extra conta na economia do
     const r = calcular({ ...semRenda, clt: clt({ salarioMensal: 10000 }), aportesFeitos: 50000, empresas: [empresa] });
     assert.equal(reais(r.empresas[0].custo.economiaPgbl), 792);
 });
+
+test('saúde deduz só o que não foi reembolsado', () => {
+    const base = { ...semRenda, clt: clt({ salarioMensal: 10000 }) };
+    const r = calcular({ ...base, saude: { pago: 10000, reembolsado: 4000 } });
+    assert.equal(r.deducoes.saude, 6000);
+    assert.equal(reais(r.declaracao.completa), 13224.64);
+    assert.equal(reais(r.economia.total), 4019.7);
+    const reembolsoMaior = calcular({ ...base, saude: { pago: 1000, reembolsado: 1500 } });
+    assert.equal(reembolsoMaior.deducoes.saude, 0);
+});
