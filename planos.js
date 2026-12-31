@@ -128,6 +128,10 @@
     function atualizarEstado() {
         if (!atual) return;
         const mudou = alterado();
+        const { modo } = lerEntrada();
+        el('btnPlanejar').setAttribute('aria-pressed', String(modo === 'planejar'));
+        el('btnDeclarar').setAttribute('aria-pressed', String(modo === 'declarar'));
+        el('printPlano').textContent = `Titular: ${apelidoDe(atual)} · ${modo === 'declarar' ? 'Declaração' : 'Planejamento'}`;
         el('planoEstado').textContent = mudou ? 'Alterações não salvas' : 'Salvo';
         el('planoEstado').className = `text-xs ${mudou ? 'text-amber-300' : 'text-slate-400'}`;
         el('btnSalvarPlano').disabled = !mudou;
@@ -180,6 +184,7 @@
 
     function fecharTela() {
         atual = null;
+        el('printPlano').textContent = '';
         definirAno(null);
         if (rapido) preencherEntrada(rapido);
         rapido = null;
@@ -252,7 +257,8 @@
                 titulares.push(titular);
             }
             const base = { ...ENTRADA_VAZIA, ...entradaNova() };
-            const entrada = { ...base, mesesRestantes: ano > new Date().getFullYear() ? 12 : Math.min(base.mesesRestantes, mesesQueFaltam(ano, new Date())) };
+            const modo = ano < new Date().getFullYear() ? 'declarar' : base.modo;
+            const entrada = { ...base, modo, mesesRestantes: ano > new Date().getFullYear() ? 12 : Math.min(base.mesesRestantes, mesesQueFaltam(ano, new Date())) };
             const plano = await executar(db.from('sir_planos').insert({ titular_id: titular.id, ano, entrada }).select().single());
             planos.unshift(plano);
             el('dialogoPlano').close();
@@ -315,6 +321,8 @@
         el('btnSalvarComoPlano').addEventListener('click', () => abrirDialogo('Salvar como plano', lerEntrada));
         el('btnNovoPlano').addEventListener('click', () => abrirDialogo('Novo plano', () => ({ mesesRestantes: 12 })));
         el('btnSalvarPlano').addEventListener('click', salvar);
+        el('btnPlanejar').addEventListener('click', () => definirModo('planejar'));
+        el('btnDeclarar').addEventListener('click', () => definirModo('declarar'));
         el('btnAnoSeguinte').addEventListener('click', irParaAnoSeguinte);
         el('btnExcluirPlano').addEventListener('click', excluirPlano);
         el('dialogoCancelar').addEventListener('click', () => el('dialogoPlano').close());

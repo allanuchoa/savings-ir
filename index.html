@@ -107,6 +107,8 @@
         .plano-botao-principal:hover:not(:disabled) { background: #047857; }
         .plano-botao-perigo { background: transparent; border-color: transparent; color: #fb7185; }
 
+        .modo-declarar .so-planejar, body:not(.modo-declarar) .so-declarar { display: none !important; }
+
         summary { list-style: none; }
         summary::marker { content: ''; }
         summary::-webkit-details-marker { display: none; }
@@ -221,6 +223,10 @@
                     <h2 id="planoTitulo" class="text-lg font-bold text-white break-words"></h2>
                     <p id="planoEstado" role="status" class="text-xs text-slate-400"></p>
                 </div>
+                <div role="group" aria-label="O que fazer neste plano" class="flex gap-1">
+                    <button type="button" id="btnPlanejar" class="plano-botao">Planejar</button>
+                    <button type="button" id="btnDeclarar" class="plano-botao">Declarar</button>
+                </div>
                 <button type="button" id="btnExcluirPlano" class="plano-botao plano-botao-perigo">Excluir</button>
                 <button type="button" id="btnAnoSeguinte" class="plano-botao"></button>
                 <button type="button" id="btnSalvarPlano" class="plano-botao plano-botao-principal">Salvar</button>
@@ -242,6 +248,7 @@
             <div class="print-brand">Allan Workbench · Savings IR</div>
             <h1>Simulação PGBL &amp; Eficiência Tributária</h1>
             <p>Pessoa física híbrida (CLT + CNPJs no Simples Nacional) · Ano-calendário <span data-ano="0"></span></p>
+            <p id="printPlano"></p>
             <p id="printData" class="print-date"></p>
         </div>
 
@@ -298,8 +305,20 @@
                 </div>
             </div>
 
+            <!-- Card do modo Declarar: imposto a restituir ou a pagar -->
+            <div class="so-declarar glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between border-amber-500/30">
+                <span id="kpiAcertoRotulo" class="text-[10px] sm:text-xs font-medium uppercase tracking-wider text-amber-300 mb-3"></span>
+                <div>
+                    <div id="kpiAcerto" class="kpi-value text-[15px] sm:text-2xl xl:text-3xl font-bold font-mono text-amber-400 tracking-tighter"></div>
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-slate-300 border-t border-slate-800/80 pt-2">
+                        <span>Imposto do ano:</span>
+                        <strong id="kpiImposto" class="text-white font-mono"></strong>
+                    </div>
+                </div>
+            </div>
+
             <!-- Card 3: Contribuições a Serem Efetuadas (Aporte Adicional) -->
-            <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden border-amber-500/30">
+            <div class="so-planejar glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden border-amber-500/30">
                 <div class="flex items-center justify-between mb-3">
                     <span class="text-[10px] sm:text-xs font-medium uppercase tracking-wider text-amber-300">Aporte Adicional (Falta Aportar)</span>
                     <div class="hidden sm:block p-2 rounded-lg bg-slate-800/60 text-amber-400">
@@ -325,7 +344,7 @@
                 </div>
                 <div>
                     <div id="kpiEconomiaTotal" class="kpi-value text-[15px] sm:text-2xl xl:text-3xl font-bold font-mono text-emerald-400 tracking-tighter"></div>
-                    <div class="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-emerald-200/80 border-t border-emerald-500/20 pt-2">
+                    <div class="so-planejar mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-emerald-200/80 border-t border-emerald-500/20 pt-2">
                         <span>Só do aporte extra:</span>
                         <strong id="kpiEconomiaExtra" class="text-white font-mono"></strong>
                     </div>
@@ -453,7 +472,7 @@
                             </div>
 
                             <!-- Meses Restantes para Diluição da Proposta -->
-                            <div>
+                            <div class="so-planejar">
                                 <label class="block text-xs font-medium text-amber-300 mb-1.5">
                                     Meses Restantes p/ Aporte
                                 </label>
@@ -478,6 +497,13 @@
                                     <span id="inssOrigem"></span>
                                     <button type="button" id="btnInssCalculado" hidden onclick="usarInssCalculado()" class="text-emerald-400 underline cursor-pointer">Voltar ao calculado</button>
                                 </p>
+                            </div>
+
+                            <div class="so-declarar">
+                                <label for="impostoRetido" class="block text-xs font-medium text-amber-300 mb-1.5">Imposto já retido (R$)</label>
+                                <input type="number" id="impostoRetido" step="0.01" min="0" value="0.00" oninput="recalculateAll()"
+                                    class="input-field w-full px-3 py-2 rounded-xl text-sm font-mono text-white">
+                                <p class="text-[10px] text-slate-500 mt-1">Some os informes de todas as fontes, sem o 13º</p>
                             </div>
                         </div>
                     </div>
@@ -657,7 +683,7 @@
                         </div>
 
                         <!-- Destaque Aporte a Efetuar -->
-                        <div id="boxAporte" class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+                        <div id="boxAporte" class="so-planejar p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
                             <div class="flex justify-between items-center gap-3">
                                 <span class="font-bold text-amber-300">(=) Contribuições a serem efetuadas:</span>
                                 <span id="memFaltaAportar" class="font-mono font-bold text-lg text-amber-400"></span>
@@ -673,11 +699,11 @@
                             <div class="flex justify-between items-center gap-3">
                                 <div>
                                     <span class="font-bold text-emerald-300 block">Economia total de IR:</span>
-                                    <span class="text-[11px] text-emerald-200/70">Em relação à declaração simplificada, sem aporte</span>
+                                    <span class="text-[11px] text-emerald-200/70">Em relação à declaração simplificada</span>
                                 </div>
                                 <span id="memEconomiaTotal" class="font-mono font-extrabold text-xl text-emerald-400"></span>
                             </div>
-                            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-emerald-500/20 text-xs">
+                            <div class="so-planejar grid grid-cols-2 gap-2 pt-2 border-t border-emerald-500/20 text-xs">
                                 <div class="bg-slate-950/50 p-2 rounded-lg">
                                     <span class="text-slate-400 block text-[10px]">Já garantido (Básica/Vol.):</span>
                                     <span id="memEcoJaGarantida" class="font-mono font-semibold text-slate-200"></span>
@@ -730,7 +756,7 @@
                     </div>
 
                     <!-- Card Insights de Caixa com Lucro Isento PJ -->
-                    <div id="insightLiquidezPJ" class="p-3.5 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-xs space-y-1.5">
+                    <div id="insightLiquidezPJ" class="so-planejar p-3.5 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-xs space-y-1.5">
                         <div class="flex items-center gap-2 text-indigo-300 font-semibold">
                             <i data-lucide="sparkles" class="w-4 h-4"></i>
                             <span>Estratégia de Caixa (CLT + Simples Nacional)</span>
@@ -743,7 +769,7 @@
         </div>
 
         <!-- SEÇÃO 3: CRONOGRAMA MENSAL -->
-        <section class="glass-card rounded-2xl p-4 sm:p-6 space-y-4">
+        <section class="so-planejar glass-card rounded-2xl p-4 sm:p-6 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
                 <div class="flex items-center gap-3">
                     <div class="p-1.5 rounded-lg text-emerald-400">
@@ -829,6 +855,7 @@
         let dependentes = [];
         let nextDependenteId = 1;
         let anoDaTela = Calculo.regrasDoAno(Infinity).ano; // muda ao abrir um plano de outro ano
+        let modo = 'planejar'; // 'declarar' só existe nos planos
         let inssInformado = null; // null = usar o INSS calculado
 
         // Formatação de moeda BRL
@@ -1060,6 +1087,7 @@
             .map((mes, i) => new Option(i === 0 ? '1 mês (dez)' : `${i + 1} meses (${mes} a dez)`, i + 1)));
 
         const EXEMPLO = {
+            modo: 'planejar',
             clt: { salarioMensal: 10000, meses: 12, basicaMensal: 0, mesesBasica: 12, outrosTributaveis: 0 },
             aportesFeitos: 0,
             inssInformado: null,
@@ -1068,7 +1096,8 @@
             saude: { pago: 0, reembolsado: 0 },
             educacaoTitular: 0,
             dependentes: [],
-            doacoesFeitas: 0
+            doacoesFeitas: 0,
+            impostoRetido: 0
         };
 
         const ENTRADA_VAZIA = { ...EXEMPLO, clt: { ...EXEMPLO.clt, salarioMensal: 0 } };
@@ -1076,6 +1105,11 @@
         // Sem ano, volta ao mais recente com regras. Quem chama preenche os campos em seguida.
         function definirAno(ano) {
             anoDaTela = ano ?? Calculo.regrasDoAno(Infinity).ano;
+        }
+
+        function definirModo(novo) {
+            modo = novo;
+            recalculateAll();
         }
 
         function restaurarExemplo() {
@@ -1101,6 +1135,9 @@
             dinheiro('educacaoTitular', entrada.educacaoTitular);
             dinheiro('doacoesFeitas', entrada.doacoesFeitas);
 
+            dinheiro('impostoRetido', entrada.impostoRetido);
+
+            modo = entrada.modo;
             inssInformado = entrada.inssInformado;
             dependentes = entrada.dependentes.map((dependente) => ({ id: nextDependenteId++, ...dependente }));
             renderDependentes();
@@ -1121,6 +1158,7 @@
             const inteiro = (id) => parseInt(document.getElementById(id).value) || 0;
 
             return {
+                modo,
                 clt: document.getElementById('toggleCLT').checked ? {
                     salarioMensal: numero('cltSalarioMensal'),
                     meses: inteiro('cltMesesAno'),
@@ -1134,6 +1172,7 @@
                 saude: { pago: numero('saudePago'), reembolsado: numero('saudeReembolsado') },
                 educacaoTitular: numero('educacaoTitular'),
                 doacoesFeitas: numero('doacoesFeitas'),
+                impostoRetido: numero('impostoRetido'),
                 dependentes: dependentes.map(({ nome, educacao, renda }) => ({ nome, educacao, renda })),
                 empresas: pjList.map((pj) => ({
                     nome: pj.nome,
@@ -1164,7 +1203,7 @@
 
             const regras = Calculo.regrasDoAno(anoDaTela);
             document.querySelectorAll('[data-ano]').forEach((no) => { no.textContent = anoDaTela + Number(no.dataset.ano); });
-            const { renda, empresas, dependentes: efeitos, pgbl, deducoes, economia, declaracao, destinacao, alertas, cronograma } = Calculo.calcular(lerEntrada(), regras);
+            const { renda, empresas, dependentes: efeitos, pgbl, deducoes, economia, declaracao, destinacao, acerto, alertas, cronograma } = Calculo.calcular(lerEntrada(), regras);
 
             document.getElementById('labelTotalBasicaAnual').textContent = formatBRL(pgbl.basica);
             renderPJCustos(empresas);
@@ -1186,6 +1225,11 @@
 
             document.getElementById('kpiEconomiaTotal').textContent = formatBRL(economia.total);
             document.getElementById('kpiEconomiaExtra').textContent = `+ ${formatBRL(economia.doAporte)}`;
+
+            document.body.classList.toggle('modo-declarar', modo === 'declarar');
+            document.getElementById('kpiAcertoRotulo').textContent = acerto >= 0 ? 'Imposto a restituir' : 'Imposto a pagar';
+            document.getElementById('kpiAcerto').textContent = formatBRL(Math.abs(acerto));
+            document.getElementById('kpiImposto').textContent = formatBRL(declaracao.imposto);
 
             // Memória de cálculo
             document.getElementById('memSalarioCLT').textContent = formatBRL(renda.clt);
@@ -1229,7 +1273,7 @@
             // Comparador entre declaração completa e simplificada
             document.getElementById('compDeducoes').innerHTML = [
                 [informado ? 'INSS no ano (informado)' : 'INSS no ano (calculado)', deducoes.inss],
-                ['Previdência, com o aporte', deducoes.previdencia],
+                [modo === 'declarar' ? 'Previdência' : 'Previdência, com o aporte', deducoes.previdencia],
                 ['Saúde, sem o reembolsado', deducoes.saude],
                 ['Educação', deducoes.educacao],
                 ['Dependentes', deducoes.dependentes]
@@ -1287,7 +1331,7 @@
 
         function mostrarDestinacao() {
             const doado = parseFloat(document.getElementById('doacoesFeitas').value) || 0;
-            document.getElementById('cardDestinacao').hidden = !document.getElementById('outrasDeducoes').open && doado === 0;
+            document.getElementById('cardDestinacao').hidden = modo !== 'declarar' && !document.getElementById('outrasDeducoes').open && doado === 0;
         }
 
         function renderDestinacao(destinacao, modelo) {
@@ -1295,8 +1339,13 @@
             const linhas = completa ? [
                 ['Limite do ano (6% do imposto)', destinacao.limite],
                 ['Já doado e aproveitado', destinacao.aproveitada],
-                ['Ainda pode doar até 31 de dezembro', destinacao.disponivel],
-                ['Ou na declaração, em cada fundo', destinacao.disponivelPorFundo]
+                ...(modo === 'declarar' ? [
+                    ['Ainda pode destinar na declaração', destinacao.disponivel],
+                    ['Máximo em cada fundo', destinacao.disponivelPorFundo]
+                ] : [
+                    ['Ainda pode doar até 31 de dezembro', destinacao.disponivel],
+                    ['Ou na declaração, em cada fundo', destinacao.disponivelPorFundo]
+                ])
             ] : [];
             document.getElementById('destinacaoLinhas').innerHTML = linhas.map(([rotulo, valor]) => `
                 <div class="flex justify-between gap-3">
@@ -1378,7 +1427,7 @@
                 ['Meses de contribuição básica', hasCLT ? int('cltMesesBasica') : '—'],
                 ['Outros rendimentos tributáveis', hasCLT ? money('cltOutrosTributaveis') : '—'],
                 ['Aportes voluntários já feitos', money('pgblVoluntariaJaFeita')],
-                ['Meses restantes para o aporte', int('mesesRestantesAporte')],
+                modo === 'declarar' ? ['Imposto já retido', money('impostoRetido')] : ['Meses restantes para o aporte', int('mesesRestantesAporte')],
                 [inssInformado === null ? 'INSS no ano (calculado)' : 'INSS no ano (informado)', formatBRL(deducoes.inss)]
             ];
 

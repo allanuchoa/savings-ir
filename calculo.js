@@ -128,7 +128,8 @@
         const basica = clt.basicaMensal * clt.mesesBasica;
         const jaAportado = basica + entrada.aportesFeitos;
         const teto = tributavel * regras.tetoPgbl;
-        const falta = Math.max(0, teto - jaAportado);
+        // Um ano que já terminou não aceita mais aporte.
+        const falta = entrada.modo === 'declarar' ? 0 : Math.max(0, teto - jaAportado);
         const parcelaMensal = falta / mesesRestantes;
         const percentualDaRenda = referenciaMensal > 0 ? (parcelaMensal / referenciaMensal) * 100 : 0;
 
@@ -198,6 +199,7 @@
             deducoes: { inss, inssCalculado, previdencia, saude, educacao, dependentes: deducaoDependentes, total: inss + previdencia + outrasDeducoes },
             declaracao,
             destinacao,
+            acerto: (entrada.impostoRetido ?? 0) - declaracao.imposto, // positivo: a restituir; negativo: a pagar
             economia: {
                 total: comAporte.simplificada - comAporte.imposto,
                 garantida: hoje.simplificada - hoje.imposto,

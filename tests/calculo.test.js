@@ -232,3 +232,24 @@ test('alerta de lucros só acima dos limites', () => {
     assert.deepEqual(alertas(20000, 50001), { empresasAcimaDoLimite: [1], rendaAnualAlta: true });
     assert.deepEqual(alertas(50000).empresasAcimaDoLimite, []);
 });
+
+test('declarar não sugere aporte e mostra o acerto com o imposto retido', () => {
+    const base = { ...comRenda, modo: 'declarar', clt: clt({ salarioMensal: 10000, basicaMensal: 1000 }) };
+    const r = calcular({ ...base, impostoRetido: 18000 });
+    assert.equal(r.pgbl.falta, 0);
+    assert.equal(r.deducoes.previdencia, 12000);
+    // 120.000 - 11.857,10 - 12.000 = 96.142,90 de base
+    assert.equal(reais(r.declaracao.imposto), 15534.64);
+    assert.equal(reais(r.acerto), 2465.36);
+    assert.equal(r.economia.doAporte, 0);
+    assert.equal(reais(r.economia.total), 1709.7);
+    assert.ok(r.cronograma.every((mes) => !mes.temAporte));
+    assert.equal(reais(calcular({ ...base, impostoRetido: 15000 }).acerto), -534.64);
+});
+
+test('na declaração, a destinação desconta o que já foi doado', () => {
+    const r = calcular({ ...comRenda, modo: 'declarar', doacoesFeitas: 700, clt: clt({ salarioMensal: 10000, basicaMensal: 1000 }) });
+    assert.equal(reais(r.destinacao.limite), 932.08);
+    assert.equal(reais(r.destinacao.disponivel), 232.08);
+    assert.equal(reais(r.destinacao.disponivelPorFundo), 232.08);
+});
