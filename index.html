@@ -374,9 +374,13 @@
                             </div>
                         </div>
 
+                    </div>
+
+                    <!-- Fora do bloco CLT: aportes e INSS valem também para quem só tem pró-labore -->
+                    <div class="space-y-5">
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-800/60">
                             <!-- Outros Rendimentos Tributáveis CLT -->
-                            <div>
+                            <div id="cltOutrosContainer" class="transition-opacity duration-200">
                                 <label class="block text-xs font-medium text-slate-300 mb-1.5">
                                     Outros Rend. Tributáveis (Ano)
                                 </label>
@@ -416,6 +420,22 @@
                                     <option value="12">12 meses (Ano todo)</option>
                                 </select>
                                 <p class="text-[10px] text-slate-500 mt-1">O aporte é dividido entre estes meses</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <!-- INSS: calculado até o usuário informar o valor do informe -->
+                            <div class="sm:col-span-2">
+                                <label for="inssAnual" class="block text-xs font-medium text-slate-300 mb-1.5">INSS no ano</label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 font-mono text-xs">R$</span>
+                                    <input type="number" id="inssAnual" step="0.01" min="0" oninput="informarInss(this.value)"
+                                        class="input-field w-full pl-8 pr-2 py-2 rounded-xl text-sm font-mono text-white">
+                                </div>
+                                <p class="text-[10px] text-slate-500 mt-1">
+                                    <span id="inssOrigem"></span>
+                                    <button type="button" id="btnInssCalculado" hidden onclick="usarInssCalculado()" class="text-emerald-400 underline cursor-pointer">Voltar ao calculado</button>
+                                </p>
                             </div>
                         </div>
                     </div>
@@ -654,6 +674,7 @@
         // Estado da lista de CNPJs
         let pjList = [];
         let nextPjId = 1;
+        let inssInformado = null; // null = usar o INSS calculado
 
         // Formatação de moeda BRL
         function formatBRL(value) {
@@ -819,6 +840,7 @@
             document.getElementById('pgblVoluntariaJaFeita').value = '0.00';
             document.getElementById('mesesRestantesAporte').value = '3';
 
+            inssInformado = null;
             pjList = [];
             renderPJList();
             recalculateAll();
@@ -838,6 +860,7 @@
                     outrosTributaveis: numero('cltOutrosTributaveis')
                 } : null,
                 aportesFeitos: numero('pgblVoluntariaJaFeita'),
+                inssInformado,
                 mesesRestantes: inteiro('mesesRestantesAporte') || 3,
                 empresas: pjList.map((pj) => ({
                     proLaboreMensal: pj.proLaboreMensal || 0,
@@ -847,16 +870,23 @@
             };
         }
 
+        function informarInss(valor) {
+            inssInformado = valor === '' ? null : Math.max(0, parseFloat(valor) || 0);
+            recalculateAll();
+        }
+
+        function usarInssCalculado() {
+            inssInformado = null;
+            recalculateAll();
+        }
+
         // Calcula e atualiza a tela
         function recalculateAll() {
             const hasCLT = document.getElementById('toggleCLT').checked;
-            const cltContainer = document.getElementById('cltInputsContainer');
-
-            if (hasCLT) {
-                cltContainer.classList.remove('opacity-40', 'pointer-events-none');
-            } else {
-                cltContainer.classList.add('opacity-40', 'pointer-events-none');
-            }
+            ['cltInputsContainer', 'cltOutrosContainer'].forEach((id) => {
+                document.getElementById(id).classList.toggle('opacity-40', !hasCLT);
+                document.getElementById(id).classList.toggle('pointer-events-none', !hasCLT);
+            });
 
             const { renda, pgbl, deducoes, economia, declaracao, cronograma } = Calculo.calcular(lerEntrada());
 
@@ -895,6 +925,14 @@
             document.getElementById('memEcoJaGarantida').textContent = formatBRL(economia.garantida);
             document.getElementById('memEcoIncremental').textContent = `+ ${formatBRL(economia.doAporte)}`;
 
+            const informado = inssInformado !== null;
+            const campoInss = document.getElementById('inssAnual');
+            if (!informado && document.activeElement !== campoInss) campoInss.value = deducoes.inss.toFixed(2);
+            document.getElementById('inssOrigem').textContent = informado
+                ? `Valor informado por você. Calculado: ${formatBRL(deducoes.inssCalculado)}.`
+                : 'Calculado pela tabela. Troque pelo valor do informe de rendimentos, sem o INSS do 13º.';
+            document.getElementById('btnInssCalculado').hidden = !informado;
+
             const avisoPgbl = document.getElementById('avisoPgbl');
             avisoPgbl.hidden = pgbl.reduzImposto || pgbl.falta === 0;
             avisoPgbl.textContent = declaracao.imposto === 0
@@ -903,7 +941,7 @@
 
             // Comparador entre declaração completa e simplificada
             document.getElementById('compDeducoes').innerHTML = [
-                ['INSS no ano', deducoes.inss],
+                [informado ? 'INSS no ano (informado)' : 'INSS no ano (calculado)', deducoes.inss],
                 ['Previdência, com o aporte', deducoes.previdencia]
             ].map(([rotulo, valor]) => `
                 <div class="flex justify-between gap-3 text-xs">
@@ -934,7 +972,7 @@
 
             renderMonthlyTable(cronograma, renda, pgbl);
 
-            buildPrintSummary();
+            buildPrintSummary(deducoes);
         }
 
         function renderPJListSummary(totalProLaboreAnual, aumentoDoTeto, totalLucrosIsentosAnual) {
@@ -990,7 +1028,7 @@
             });
         }
 
-        function buildPrintSummary() {
+        function buildPrintSummary(deducoes) {
             const hasCLT = document.getElementById('toggleCLT').checked;
             const money = (id) => formatBRL(parseFloat(document.getElementById(id).value) || 0);
             const int = (id) => parseInt(document.getElementById(id).value) || 0;
@@ -1002,7 +1040,8 @@
                 ['Meses de contribuição básica', hasCLT ? int('cltMesesBasica') : '—'],
                 ['Outros rendimentos tributáveis', hasCLT ? money('cltOutrosTributaveis') : '—'],
                 ['Aportes voluntários já feitos', money('pgblVoluntariaJaFeita')],
-                ['Meses restantes para o aporte', int('mesesRestantesAporte')]
+                ['Meses restantes para o aporte', int('mesesRestantesAporte')],
+                [inssInformado === null ? 'INSS no ano (calculado)' : 'INSS no ano (informado)', formatBRL(deducoes.inss)]
             ];
 
             pjList.forEach(function (pj, i) {
@@ -1021,7 +1060,7 @@
         }
 
         // Inicialização
-        window.addEventListener('beforeprint', buildPrintSummary);
+        window.addEventListener('beforeprint', recalculateAll);
         window.onload = function () {
             lucide.createIcons();
             renderPJList();

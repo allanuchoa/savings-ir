@@ -125,3 +125,13 @@ test('meses fora do ano são limitados', () => {
     assert.equal(reais(r.renda.tributavel), 120000);
     assert.equal(reais(r.pgbl.parcelaMensal), 1200);
 });
+
+test('INSS do informe substitui o calculado em todo o cálculo', () => {
+    const r = calcular({ ...semRenda, clt: clt({ salarioMensal: 10000 }), inssInformado: 9857.1 });
+    assert.equal(r.deducoes.inss, 9857.1);
+    assert.equal(reais(r.deducoes.inssCalculado), 11857.1);
+    // R$ 2.000 a menos de dedução, a 27,5%
+    assert.equal(reais(r.declaracao.completa), 15424.64);
+    const zero = calcular({ ...semRenda, clt: clt({ salarioMensal: 10000 }), inssInformado: 0 });
+    assert.equal(zero.deducoes.inss, 0);
+});

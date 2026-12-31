@@ -95,7 +95,8 @@
         const parcelaMensal = falta / mesesRestantes;
         const percentualDaRenda = referenciaMensal > 0 ? (parcelaMensal / referenciaMensal) * 100 : 0;
 
-        const inss = inssAnual(rendaMensal, regras);
+        const inssCalculado = inssAnual(rendaMensal, regras);
+        const inss = entrada.inssInformado ?? inssCalculado;
         const deduzidoHoje = Math.min(teto, jaAportado);
         const hoje = apurar(tributavel, inss + deduzidoHoje, regras);
         const comAporte = apurar(tributavel, inss + deduzidoHoje + falta, regras);
@@ -130,7 +131,7 @@
                 percentualDaRenda,
                 reduzImposto: doAporte > CENTAVO
             },
-            deducoes: { inss, previdencia: deduzidoHoje + falta, total: inss + deduzidoHoje + falta },
+            deducoes: { inss, inssCalculado, previdencia: deduzidoHoje + falta, total: inss + deduzidoHoje + falta },
             declaracao: comAporte,
             economia: {
                 total: comAporte.simplificada - comAporte.imposto,
