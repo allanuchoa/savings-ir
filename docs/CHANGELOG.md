@@ -2,10 +2,14 @@
 
 ## [1.2.0] - 2026-12-31
 ### Adicionado
+- Imposto calculado pela tabela completa de 2026, com a redução para rendas de até R$ 88.200, nos dois modelos de declaração. As regras ficam em `regras.js`, por ano-calendário.
+- Aviso quando o PGBL não reduz o imposto.
 - Testes automáticos do cálculo (`node --test`), que rodam antes do deploy. - (Autor: Agente de IA Claude Opus 5.6)
 
 ### Modificado
-- Cálculo separado da tela, em `calculo.js`, sem mudança nos resultados.
+- Cálculo separado da tela, em `calculo.js`.
+- A economia deixa de usar 27,5% fixos e passa a ser a diferença para a declaração simplificada.
+- INSS com a tabela progressiva e o teto de 2026.
 - Exemplo inicial trocado por um cenário genérico: CLT de R$ 10 mil por mês, sem previdência e sem CNPJ.
 
 ## [1.1.2] - 2026-12-31

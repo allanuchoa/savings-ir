@@ -11,6 +11,7 @@ o relatório sai em PDF pelo próprio navegador (**Exportar PDF** → salvar com
 
 ```
 index.html                    interface (single-file herdado)
+regras.js                     regras fiscais por ano-calendário
 calculo.js                    cálculo, sem acesso a tela, rede ou banco
 tests/                        testes do cálculo
 config.js                     chaves públicas do Supabase + URL do portal

@@ -1,0 +1,31 @@
+// Regras fiscais por ano-calendário. Para incluir um ano, acrescente uma entrada.
+// Fontes de 2026: tabelas da Receita Federal (gov.br/receitafederal, "Tributação de 2026"),
+// tabela de contribuição mensal do INSS (Portaria MPS/MF nº 13/2026) e Lei nº 15.270/2025.
+(function (raiz) {
+    'use strict';
+
+    const REGRAS = {
+        2026: {
+            // [base anual até, alíquota, parcela a deduzir]; null = sem limite
+            faixas: [
+                [29145.60, 0, 0],
+                [33919.80, 0.075, 2185.92],
+                [45012.60, 0.15, 4729.91],
+                [55976.16, 0.225, 8105.85],
+                [null, 0.275, 10904.66]
+            ],
+            reducao: { rendaIsenta: 60000, maxima: 2694.15, rendaLimite: 88200, constante: 8429.73, fator: 0.095575 },
+            simplificada: { percentual: 0.20, limite: 17640 },
+            // [salário mensal até, alíquota sobre a parcela da faixa]
+            inss: {
+                faixasClt: [[1621, 0.075], [2902.84, 0.09], [4354.27, 0.12], [8475.55, 0.14]],
+                tetoMensal: 8475.55,
+                proLabore: 0.11
+            },
+            tetoPgbl: 0.12
+        }
+    };
+
+    if (typeof module !== 'undefined' && module.exports) module.exports = REGRAS;
+    else raiz.REGRAS_FISCAIS = REGRAS;
+})(typeof self !== 'undefined' ? self : globalThis);

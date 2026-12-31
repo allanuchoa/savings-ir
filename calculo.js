@@ -1,62 +1,113 @@
 // Cálculo do Savings IR. Funções puras: sem tela, rede ou banco.
-// Usado pela página (script global) e pelos testes (require).
+// Usado pela página (scripts globais, depois de regras.js) e pelos testes (require).
 (function (raiz) {
     'use strict';
 
-    const PERCENTUAL_TETO_PGBL = 0.12;
-    const ALIQUOTA = 0.275;
-    const DESCONTO_SIMPLIFICADO = 16754.34;
-    const ALIQUOTA_INSS = 0.11;
-    const TETO_INSS_MENSAL = 951.70;
+    const emNode = typeof module !== 'undefined' && module.exports;
+    const REGRAS = emNode ? require('./regras.js') : raiz.REGRAS_FISCAIS;
     const SEM_CLT = { salarioMensal: 0, meses: 0, basicaMensal: 0, mesesBasica: 0, outrosTributaveis: 0 };
+    const CENTAVO = 0.005;
 
     const limitar = (valor, minimo, maximo) => Math.min(maximo, Math.max(minimo, valor));
     const somar = (lista, campo) => lista.reduce((total, item) => total + item[campo], 0);
+    const doAno = (valor) => Array.from({ length: 12 }, (_, i) => valor(i + 1));
 
-    function calcularEmpresa(empresa) {
-        const proLabore = empresa.proLaboreMensal * empresa.mesesProLabore;
-        const aumentoDoTeto = proLabore * PERCENTUAL_TETO_PGBL;
-        return {
-            proLabore,
-            proLaboreMensal: empresa.proLaboreMensal,
-            lucros: empresa.lucroMensal * 12,
-            aumentoDoTeto,
-            economia: aumentoDoTeto * ALIQUOTA
-        };
+    // Regras do ano pedido ou, se ainda não existirem, as mais recentes, marcadas como provisórias.
+    function regrasDoAno(ano) {
+        const anos = Object.keys(REGRAS).map(Number);
+        const usado = REGRAS[ano] ? Number(ano) : Math.max(...anos);
+        return { ano: usado, provisorias: usado !== Number(ano), ...REGRAS[usado] };
     }
 
-    function calcular(entrada) {
+    function calcularImposto(base, rendaTributavel, regras) {
+        const valor = Math.max(0, base);
+        const [, aliquota, parcela] = regras.faixas.find(([ate]) => ate === null || valor <= ate);
+        const bruto = Math.max(0, valor * aliquota - parcela);
+
+        const { rendaIsenta, maxima, rendaLimite, constante, fator } = regras.reducao;
+        let reducao = 0;
+        if (rendaTributavel <= rendaIsenta) reducao = maxima;
+        else if (rendaTributavel <= rendaLimite) reducao = Math.max(0, constante - fator * rendaTributavel);
+
+        return Math.max(0, bruto - reducao);
+    }
+
+    function inssDoSalario(salario, regras) {
+        let total = 0;
+        let anterior = 0;
+        for (const [ate, aliquota] of regras.inss.faixasClt) {
+            if (salario > anterior) total += (Math.min(salario, ate) - anterior) * aliquota;
+            anterior = ate;
+        }
+        return total;
+    }
+
+    // Salário e pró-labore dividem o mesmo teto mensal de contribuição.
+    function inssAnual(rendaMensal, regras) {
+        return rendaMensal.reduce((total, { salario, proLabore }) => {
+            const espaco = Math.max(0, regras.inss.tetoMensal - salario);
+            return total + inssDoSalario(salario, regras) + Math.min(proLabore, espaco) * regras.inss.proLabore;
+        }, 0);
+    }
+
+    // Imposto nos dois modelos de declaração; vale o menor.
+    function apurar(tributavel, deducoes, regras) {
+        const { percentual, limite } = regras.simplificada;
+        const simplificada = calcularImposto(tributavel - Math.min(tributavel * percentual, limite), tributavel, regras);
+        const completa = calcularImposto(tributavel - deducoes, tributavel, regras);
+        const modelo = completa < simplificada - CENTAVO ? 'completa' : 'simplificada';
+        return { simplificada, completa, modelo, imposto: modelo === 'completa' ? completa : simplificada };
+    }
+
+    function calcular(entrada, regras = regrasDoAno(Infinity)) {
         const clt = entrada.clt || SEM_CLT;
         const mesesSalario = limitar(clt.meses, 0, 12);
         const mesesBasica = limitar(clt.mesesBasica, 0, 12);
         const mesesRestantes = limitar(entrada.mesesRestantes, 1, 12);
-        const empresas = entrada.empresas.map(calcularEmpresa);
+
+        const empresas = entrada.empresas.map((empresa) => {
+            const meses = limitar(empresa.mesesProLabore, 0, 12);
+            const proLabore = empresa.proLaboreMensal * meses;
+            return {
+                meses,
+                proLabore,
+                proLaboreMensal: empresa.proLaboreMensal,
+                lucros: empresa.lucroMensal * 12,
+                aumentoDoTeto: proLabore * regras.tetoPgbl
+            };
+        });
+
+        const rendaMensal = doAno((mes) => ({
+            salario: mes <= mesesSalario ? clt.salarioMensal : 0,
+            proLabore: somar(empresas.filter((empresa) => mes <= empresa.meses), 'proLaboreMensal')
+        }));
 
         const salarios = clt.salarioMensal * mesesSalario;
         const rendaClt = salarios + clt.outrosTributaveis;
         const proLabore = somar(empresas, 'proLabore');
-        const proLaboreMensal = somar(empresas, 'proLaboreMensal');
         const tributavel = rendaClt + proLabore;
-        const rendaMensal = clt.salarioMensal + proLaboreMensal;
+        const referenciaMensal = clt.salarioMensal + somar(empresas, 'proLaboreMensal');
 
-        const teto = tributavel * PERCENTUAL_TETO_PGBL;
+        const teto = tributavel * regras.tetoPgbl;
         const basica = clt.basicaMensal * mesesBasica;
         const jaAportado = basica + entrada.aportesFeitos;
         const falta = Math.max(0, teto - jaAportado);
         const parcelaMensal = falta / mesesRestantes;
-        const percentualDaRenda = rendaMensal > 0 ? (parcelaMensal / rendaMensal) * 100 : 0;
+        const percentualDaRenda = referenciaMensal > 0 ? (parcelaMensal / referenciaMensal) * 100 : 0;
 
-        const temRendaDoTrabalho = Boolean(entrada.clt) || proLabore > 0;
-        const inss = temRendaDoTrabalho ? Math.min(TETO_INSS_MENSAL, rendaMensal * ALIQUOTA_INSS) * 12 : 0;
+        const inss = inssAnual(rendaMensal, regras);
+        const deduzidoHoje = Math.min(teto, jaAportado);
+        const hoje = apurar(tributavel, inss + deduzidoHoje, regras);
+        const comAporte = apurar(tributavel, inss + deduzidoHoje + falta, regras);
+        const doAporte = hoje.imposto - comAporte.imposto;
 
-        const cronograma = Array.from({ length: 12 }, (_, i) => {
+        const cronograma = rendaMensal.map((renda, i) => {
             const mes = i + 1;
             const temAporte = mes > 12 - mesesRestantes && falta > 0;
             return {
                 mes,
                 temAporte,
-                salario: mes <= mesesSalario ? clt.salarioMensal : 0,
-                proLabore: proLaboreMensal,
+                ...renda,
                 basica: mes <= mesesBasica ? clt.basicaMensal : 0,
                 voluntaria: mes === 1 ? entrada.aportesFeitos : 0,
                 proposta: temAporte ? parcelaMensal : 0,
@@ -65,7 +116,7 @@
         });
 
         return {
-            renda: { salarios, clt: rendaClt, proLabore, proLaboreMensal, lucros: somar(empresas, 'lucros'), tributavel },
+            renda: { salarios, clt: rendaClt, proLabore, lucros: somar(empresas, 'lucros'), tributavel },
             empresas,
             pgbl: {
                 teto,
@@ -76,19 +127,21 @@
                 falta,
                 mesesRestantes,
                 parcelaMensal,
-                percentualDaRenda
+                percentualDaRenda,
+                reduzImposto: doAporte > CENTAVO
             },
+            deducoes: { inss, previdencia: deduzidoHoje + falta, total: inss + deduzidoHoje + falta },
+            declaracao: comAporte,
             economia: {
-                total: teto * ALIQUOTA,
-                garantida: Math.min(teto, jaAportado) * ALIQUOTA,
-                doAporte: falta * ALIQUOTA
+                total: comAporte.simplificada - comAporte.imposto,
+                garantida: hoje.simplificada - hoje.imposto,
+                doAporte
             },
-            declaracao: { inss, deducoes: inss + teto, descontoSimplificado: DESCONTO_SIMPLIFICADO },
             cronograma
         };
     }
 
-    const api = { calcular };
-    if (typeof module !== 'undefined' && module.exports) module.exports = api;
+    const api = { calcular, regrasDoAno };
+    if (emNode) module.exports = api;
     else raiz.Calculo = api;
 })(typeof self !== 'undefined' ? self : globalThis);

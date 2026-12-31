@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { calcular } = require('../calculo.js');
+const { calcular, regrasDoAno } = require('../calculo.js');
 
 const reais = (valor) => Math.round(valor * 100) / 100;
 const semRenda = { clt: null, aportesFeitos: 0, mesesRestantes: 3, empresas: [] };
@@ -30,7 +30,6 @@ test('pró-labore aumenta o teto do PGBL e lucro distribuído não', () => {
     assert.equal(reais(r.pgbl.teto), 18240);
     assert.equal(reais(r.pgbl.aumentoPorProLabore), 3600);
     assert.equal(reais(r.empresas[0].aumentoDoTeto), 3600);
-    assert.equal(reais(r.empresas[0].economia), 990);
 });
 
 test('contribuições já feitas reduzem o aporte que falta', () => {
@@ -45,22 +44,59 @@ test('contribuições já feitas reduzem o aporte que falta', () => {
 test('quem passou do teto não tem aporte a fazer', () => {
     const r = calcular({ ...hibrido, aportesFeitos: 50000 });
     assert.equal(r.pgbl.falta, 0);
-    assert.equal(reais(r.economia.garantida), 5016);
     assert.equal(r.economia.doAporte, 0);
 });
 
-test('economia se divide entre o já aportado e o que falta', () => {
-    const r = calcular(hibrido);
-    assert.equal(reais(r.economia.total), 5016);
-    assert.equal(reais(r.economia.garantida), 1925);
-    assert.equal(reais(r.economia.doAporte), 3091);
+test('caso de referência: a economia compara a completa com a simplificada', () => {
+    const r = calcular({ ...semRenda, clt: clt({ salarioMensal: 10000 }) });
+    assert.equal(reais(r.deducoes.inss), 11857.1);
+    assert.equal(reais(r.declaracao.simplificada), 17244.34);
+    assert.equal(reais(r.declaracao.completa), 14874.64);
+    assert.equal(r.declaracao.modelo, 'completa');
+    assert.equal(reais(r.economia.total), 2369.7);
+    assert.equal(reais(r.economia.garantida), 0);
+    assert.equal(reais(r.economia.doAporte), 2369.7);
 });
 
-test('deduções são comparadas com o desconto simplificado', () => {
-    const r = calcular(hibrido);
-    assert.equal(reais(r.declaracao.inss), 11420.4);
-    assert.equal(reais(r.declaracao.deducoes), 29660.4);
-    assert.equal(r.declaracao.descontoSimplificado, 16754.34);
+test('economia total é a soma da já garantida com a do aporte', () => {
+    const r = calcular({ ...semRenda, clt: clt({ salarioMensal: 10000, basicaMensal: 1000 }) });
+    // R$ 12.000 de previdência + INSS passam a simplificada em R$ 6.217,10
+    assert.equal(reais(r.economia.garantida), 1709.7);
+    assert.equal(reais(r.economia.doAporte), 660);
+    assert.equal(reais(r.economia.total), 2369.7);
+});
+
+test('renda de até R$ 60 mil não paga imposto, e o PGBL não ajuda', () => {
+    const r = calcular({ ...semRenda, clt: clt({ salarioMensal: 5000 }) });
+    assert.equal(r.declaracao.imposto, 0);
+    assert.equal(r.economia.doAporte, 0);
+    assert.equal(r.pgbl.reduzImposto, false);
+});
+
+test('a redução do imposto diminui até acabar em R$ 88.200', () => {
+    const simplificada = (salarioMensal) => reais(calcular({ ...semRenda, clt: clt({ salarioMensal }) }).declaracao.simplificada);
+    assert.equal(simplificada(74100 / 12), 4049.72);
+    assert.equal(simplificada(7350), 8499.33);
+    assert.equal(simplificada(8000), 10644.34);
+});
+
+test('INSS de várias fontes respeita o teto mensal', () => {
+    const empresa = { proLaboreMensal: 5000, mesesProLabore: 12, lucroMensal: 0 };
+    const r = calcular({ ...semRenda, clt: clt({ salarioMensal: 5000 }), empresas: [empresa] });
+    assert.equal(reais(r.deducoes.inss), 10605.9);
+    const doTeto = calcular({ ...semRenda, clt: clt({ salarioMensal: 20000 }), empresas: [empresa] });
+    assert.equal(reais(doTeto.deducoes.inss), 11857.1);
+});
+
+test('empate entre os modelos indica a simplificada', () => {
+    const r = calcular(semRenda);
+    assert.equal(r.declaracao.modelo, 'simplificada');
+});
+
+test('ano sem regras próprias usa as mais recentes como provisórias', () => {
+    assert.equal(regrasDoAno(2026).provisorias, false);
+    assert.equal(regrasDoAno(2027).provisorias, true);
+    assert.equal(regrasDoAno(2027).ano, 2026);
 });
 
 test('cronograma concentra o aporte nos últimos meses do ano', () => {
@@ -71,13 +107,16 @@ test('cronograma concentra o aporte nos últimos meses do ano', () => {
     assert.equal(cronograma[7].proposta, 0);
     assert.equal(cronograma[0].voluntaria, 1000);
     assert.equal(cronograma[1].voluntaria, 0);
+    assert.equal(cronograma[9].proLabore, 3000);
+    assert.equal(cronograma[10].proLabore, 0);
 });
 
 test('sem renda, tudo é zero', () => {
     const r = calcular(semRenda);
     assert.equal(r.pgbl.teto, 0);
     assert.equal(r.pgbl.percentualDaRenda, 0);
-    assert.equal(r.declaracao.inss, 0);
+    assert.equal(r.deducoes.inss, 0);
+    assert.equal(r.declaracao.imposto, 0);
     assert.ok(r.cronograma.every((m) => !m.temAporte));
 });
 
