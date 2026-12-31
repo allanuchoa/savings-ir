@@ -24,7 +24,9 @@
             },
             tetoPgbl: 0.12,
             dependente: 2275.08,
-            educacaoPorPessoa: 3561.50
+            educacaoPorPessoa: 3561.50,
+            // fração do imposto devido: limite global e, na declaração, por fundo (criança e pessoa idosa)
+            destinacao: { limite: 0.06, porFundo: 0.03 }
         }
     };
 

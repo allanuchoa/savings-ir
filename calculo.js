@@ -58,13 +58,37 @@
         }));
     }
 
+    function escolherModelo(simplificada, completa) {
+        const modelo = completa < simplificada - CENTAVO ? 'completa' : 'simplificada';
+        return { simplificada, completa, modelo, imposto: modelo === 'completa' ? completa : simplificada };
+    }
+
     // Imposto nos dois modelos de declaração; vale o menor.
     function apurar(tributavel, deducoes, regras) {
         const { percentual, limite } = regras.simplificada;
         const simplificada = calcularImposto(tributavel - Math.min(tributavel * percentual, limite), tributavel, regras);
         const completa = calcularImposto(tributavel - deducoes, tributavel, regras);
-        const modelo = completa < simplificada - CENTAVO ? 'completa' : 'simplificada';
-        return { simplificada, completa, modelo, imposto: modelo === 'completa' ? completa : simplificada };
+        return escolherModelo(simplificada, completa);
+    }
+
+    // Doações abatem o imposto da completa até o limite. A economia é medida antes delas: destinar não gera ganho.
+    function destinar({ simplificada, completa }, doado, regras) {
+        const limite = completa * regras.destinacao.limite;
+        const declaracao = escolherModelo(simplificada, completa - Math.min(doado, limite));
+        const vale = declaracao.modelo === 'completa';
+        const aproveitada = vale ? Math.min(doado, limite) : 0;
+        const disponivel = vale ? limite - aproveitada : 0;
+        return {
+            declaracao,
+            destinacao: {
+                doado,
+                limite,
+                aproveitada,
+                excedente: doado - aproveitada,
+                disponivel,
+                disponivelPorFundo: Math.min(disponivel, completa * regras.destinacao.porFundo)
+            }
+        };
     }
 
     function calcular(entrada, regras = regrasDoAno(Infinity)) {
@@ -117,6 +141,7 @@
         const previdencia = deduzidoHoje + falta;
         const hoje = apurar(tributavel, inss + deduzidoHoje + outrasDeducoes, regras);
         const comAporte = apurar(tributavel, inss + previdencia + outrasDeducoes, regras);
+        const { declaracao, destinacao } = destinar(comAporte, entrada.doacoesFeitas ?? 0, regras);
         const doAporte = hoje.imposto - comAporte.imposto;
 
         // Quanto custa o pró-labore de uma empresa, mantido todo o resto.
@@ -170,7 +195,8 @@
                 reduzImposto: doAporte > CENTAVO
             },
             deducoes: { inss, inssCalculado, previdencia, saude, educacao, dependentes: deducaoDependentes, total: inss + previdencia + outrasDeducoes },
-            declaracao: comAporte,
+            declaracao,
+            destinacao,
             economia: {
                 total: comAporte.simplificada - comAporte.imposto,
                 garantida: hoje.simplificada - hoje.imposto,

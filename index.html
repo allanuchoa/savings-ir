@@ -489,7 +489,7 @@
                 </div>
 
                 <!-- SEÇÃO 3: OUTRAS DEDUÇÕES E DOAÇÕES (recolhida) -->
-                <details id="outrasDeducoes" class="group glass-card rounded-2xl p-4 sm:p-6">
+                <details id="outrasDeducoes" ontoggle="mostrarDestinacao()" class="group glass-card rounded-2xl p-4 sm:p-6">
                     <summary class="flex items-center gap-3 cursor-pointer select-none">
                         <i data-lucide="heart-pulse" class="w-5 h-5 text-emerald-400 shrink-0"></i>
                         <span>
@@ -543,6 +543,18 @@
                                 Quem nasceu durante o ano conta pelo valor inteiro. A renda tributável do dependente soma à sua. Cada dependente só pode estar em uma declaração.
                             </p>
                             <div id="dependentesLista" class="space-y-3"></div>
+                        </section>
+
+                        <section class="space-y-3 pt-4 border-t border-slate-800">
+                            <h4 class="text-sm font-semibold text-white">Doações incentivadas</h4>
+                            <div class="sm:w-1/2 sm:pr-2">
+                                <label for="doacoesFeitas" class="block text-xs font-medium text-slate-300 mb-1.5">Já doado durante o ano (R$)</label>
+                                <input type="number" id="doacoesFeitas" step="0.01" min="0" value="0.00" oninput="recalculateAll()"
+                                    class="input-field w-full px-3 py-2 rounded-xl text-sm font-mono text-white">
+                            </div>
+                            <p class="text-[11px] text-slate-400 leading-relaxed">
+                                Só doações a fundos da criança e do adolescente, fundos da pessoa idosa e projetos aprovados de cultura e audiovisual. Doações diretas a ONGs, igrejas ou pessoas <strong class="text-slate-300">não entram</strong>.
+                            </p>
                         </section>
                     </div>
                 </details>
@@ -635,6 +647,14 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <!-- DESTINAÇÃO: aparece com o bloco de doações aberto ou com doação informada -->
+                <div id="cardDestinacao" hidden class="glass-card rounded-2xl p-4 sm:p-6 space-y-3">
+                    <h3 class="text-sm font-bold text-white">Destinação do imposto</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">Você escolhe para onde vai uma parte do imposto que já pagaria. Não é economia: o valor doado é abatido do imposto.</p>
+                    <div id="destinacaoLinhas" class="space-y-2 text-xs"></div>
+                    <p id="destinacaoAviso" role="status" hidden class="text-xs text-amber-300"></p>
                 </div>
 
                 <!-- COMPARADOR DECLARAÇÃO COMPLETA VS SIMPLIFICADA + LIQUIDEZ PJ -->
@@ -976,7 +996,8 @@
             empresas: [],
             saude: { pago: 0, reembolsado: 0 },
             educacaoTitular: 0,
-            dependentes: []
+            dependentes: [],
+            doacoesFeitas: 0
         };
 
         function restaurarExemplo() {
@@ -999,6 +1020,7 @@
             dinheiro('saudeReembolsado', entrada.saude.reembolsado);
 
             dinheiro('educacaoTitular', entrada.educacaoTitular);
+            dinheiro('doacoesFeitas', entrada.doacoesFeitas);
 
             inssInformado = entrada.inssInformado;
             dependentes = entrada.dependentes.map((dependente) => ({ id: nextDependenteId++, ...dependente }));
@@ -1032,6 +1054,7 @@
                 mesesRestantes: inteiro('mesesRestantesAporte') || 3,
                 saude: { pago: numero('saudePago'), reembolsado: numero('saudeReembolsado') },
                 educacaoTitular: numero('educacaoTitular'),
+                doacoesFeitas: numero('doacoesFeitas'),
                 dependentes: dependentes.map(({ nome, educacao, renda }) => ({ nome, educacao, renda })),
                 empresas: pjList.map((pj) => ({
                     nome: pj.nome,
@@ -1061,7 +1084,7 @@
             });
 
             const regras = Calculo.regrasDoAno(Infinity);
-            const { renda, empresas, dependentes: efeitos, pgbl, deducoes, economia, declaracao, cronograma } = Calculo.calcular(lerEntrada(), regras);
+            const { renda, empresas, dependentes: efeitos, pgbl, deducoes, economia, declaracao, destinacao, cronograma } = Calculo.calcular(lerEntrada(), regras);
 
             document.getElementById('labelTotalBasicaAnual').textContent = formatBRL(pgbl.basica);
             renderPJCustos(empresas);
@@ -1143,6 +1166,8 @@
                 ? `Entregue a completa: ${formatBRL(declaracao.simplificada - declaracao.completa)} a menos de imposto.`
                 : 'Entregue a simplificada: as deduções não superam o desconto padrão.';
 
+            renderDestinacao(destinacao, declaracao.modelo);
+
             // Texto dinâmico sobre Liquidez PJ vs Aporte PGBL
             const insightTexto = document.getElementById('insightLiquidezTexto');
             if (pjList.length === 0) {
@@ -1154,6 +1179,34 @@
             renderMonthlyTable(cronograma, renda, pgbl);
 
             buildPrintSummary(deducoes, empresas);
+        }
+
+        function mostrarDestinacao() {
+            const doado = parseFloat(document.getElementById('doacoesFeitas').value) || 0;
+            document.getElementById('cardDestinacao').hidden = !document.getElementById('outrasDeducoes').open && doado === 0;
+        }
+
+        function renderDestinacao(destinacao, modelo) {
+            const completa = modelo === 'completa';
+            const linhas = completa ? [
+                ['Limite do ano (6% do imposto)', destinacao.limite],
+                ['Já doado e aproveitado', destinacao.aproveitada],
+                ['Ainda pode doar até 31 de dezembro', destinacao.disponivel],
+                ['Ou na declaração, em cada fundo', destinacao.disponivelPorFundo]
+            ] : [];
+            document.getElementById('destinacaoLinhas').innerHTML = linhas.map(([rotulo, valor]) => `
+                <div class="flex justify-between gap-3">
+                    <span class="text-slate-400">${rotulo}:</span>
+                    <span class="font-mono text-slate-200">${formatBRL(valor)}</span>
+                </div>`).join('') + (completa ? `
+                <p class="text-[11px] text-slate-500">Na declaração valem só os fundos da criança e da pessoa idosa, até 3% do imposto em cada um, sem passar dos 6% no total. É preciso entregar e pagar no prazo.</p>` : '');
+
+            const aviso = document.getElementById('destinacaoAviso');
+            aviso.hidden = completa && destinacao.excedente <= 0.005;
+            aviso.textContent = completa
+                ? `${formatBRL(destinacao.excedente)} passam do limite e não reduzem seu imposto.`
+                : 'Doações só abatem imposto na declaração completa. Neste cenário, a simplificada é a melhor.';
+            mostrarDestinacao();
         }
 
         function renderPJListSummary(totalProLaboreAnual, aumentoDoTeto, totalLucrosIsentosAnual) {
@@ -1231,6 +1284,8 @@
                 ['Saúde: total reembolsado', money('saudeReembolsado')]
             );
 
+            const doacoesFeitas = parseFloat(document.getElementById('doacoesFeitas').value) || 0;
+            if (doacoesFeitas > 0) items.push(['Já doado durante o ano', formatBRL(doacoesFeitas)]);
             const educacaoTitular = parseFloat(document.getElementById('educacaoTitular').value) || 0;
             if (educacaoTitular > 0) items.push(['Educação do titular', formatBRL(educacaoTitular)]);
             dependentes.forEach((dependente, i) => items.push(

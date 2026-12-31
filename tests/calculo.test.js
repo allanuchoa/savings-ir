@@ -195,3 +195,31 @@ test('dependente sem renda reduz o imposto, e com renda pode aumentar', () => {
     // 20.000 de renda, menos 2.400 de PGBL e 2.275,08 da dedução, a 27,5%
     assert.equal(reais(r.dependentes[0].efeito), -4214.35);
 });
+
+test('destinação abate o imposto até 6%, e não conta como economia', () => {
+    const r = calcular({ ...comRenda, doacoesFeitas: 500 });
+    assert.equal(reais(r.destinacao.limite), 892.48);
+    assert.equal(r.destinacao.aproveitada, 500);
+    assert.equal(r.destinacao.excedente, 0);
+    assert.equal(reais(r.destinacao.disponivel), 392.48);
+    assert.equal(reais(r.destinacao.disponivelPorFundo), 392.48);
+    assert.equal(reais(r.declaracao.completa), 14374.64);
+    assert.equal(reais(r.economia.total), 2369.7);
+    assert.equal(reais(calcular(comRenda).destinacao.disponivelPorFundo), 446.24);
+});
+
+test('doação acima do limite não reduz o imposto', () => {
+    const r = calcular({ ...comRenda, doacoesFeitas: 2000 });
+    assert.equal(reais(r.destinacao.aproveitada), 892.48);
+    assert.equal(reais(r.destinacao.excedente), 1107.52);
+    assert.equal(r.destinacao.disponivel, 0);
+    assert.equal(reais(r.declaracao.completa), 13982.16);
+});
+
+test('na simplificada não há destinação', () => {
+    const r = calcular({ ...semRenda, clt: clt({ salarioMensal: 5000 }), doacoesFeitas: 100 });
+    assert.equal(r.declaracao.modelo, 'simplificada');
+    assert.equal(r.destinacao.aproveitada, 0);
+    assert.equal(r.destinacao.excedente, 100);
+    assert.equal(r.destinacao.disponivel, 0);
+});
