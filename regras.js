@@ -26,7 +26,9 @@
             dependente: 2275.08,
             educacaoPorPessoa: 3561.50,
             // fração do imposto devido: limite global e, na declaração, por fundo (criança e pessoa idosa)
-            destinacao: { limite: 0.06, porFundo: 0.03 }
+            destinacao: { limite: 0.06, porFundo: 0.03 },
+            // Lei 15.270/2025: acima destes valores há imposto que o cálculo não inclui
+            lucros: { mensalPorEmpresa: 50000, rendaAnual: 600000 }
         }
     };
 

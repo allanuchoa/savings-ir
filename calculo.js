@@ -116,6 +116,7 @@
         const salarios = clt.salarioMensal * clt.meses;
         const rendaClt = salarios + clt.outrosTributaveis;
         const proLabore = somar(empresas, 'proLabore');
+        const lucros = somar(empresas, 'lucros');
         const dependentes = (entrada.dependentes ?? []).map(({ educacao, renda }) => ({
             renda,
             educacao: Math.min(educacao, regras.educacaoPorPessoa)
@@ -179,7 +180,7 @@
         });
 
         return {
-            renda: { salarios, clt: rendaClt, proLabore, lucros: somar(empresas, 'lucros'), dependentes: rendaDependentes, tributavel },
+            renda: { salarios, clt: rendaClt, proLabore, lucros, dependentes: rendaDependentes, tributavel },
             empresas: empresas.map((empresa) => ({ ...empresa, custo: custoDoProLabore(empresa) })),
             dependentes: dependentes.map((dependente) => ({ efeito: efeitoDoDependente(dependente) })),
             pgbl: {
@@ -201,6 +202,10 @@
                 total: comAporte.simplificada - comAporte.imposto,
                 garantida: hoje.simplificada - hoje.imposto,
                 doAporte
+            },
+            alertas: {
+                empresasAcimaDoLimite: entrada.empresas.flatMap((empresa, i) => (empresa.lucroMensal > regras.lucros.mensalPorEmpresa ? [i] : [])),
+                rendaAnualAlta: rendaClt + proLabore + lucros > regras.lucros.rendaAnual
             },
             cronograma
         };

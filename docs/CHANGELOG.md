@@ -8,6 +8,7 @@
 - Custo líquido do pró-labore em cada empresa: IR e INSS menos a economia do espaço extra no PGBL.
 - Bloco recolhido **Outras deduções e doações**, com despesas de saúde, educação e dependentes. A tela avisa quando um dependente aumenta o imposto.
 - Destinação: quanto já foi doado, o limite de 6% do imposto e quanto ainda pode ser doado no ano ou na declaração.
+- Alerta quando os lucros passam de R$ 50 mil por mês em uma empresa ou a renda do ano passa de R$ 600 mil.
 - Testes automáticos do cálculo (`node --test`), que rodam antes do deploy. - (Autor: Agente de IA Claude Opus 5.6)
 
 ### Modificado

@@ -291,6 +291,8 @@
 
         <p id="avisoPgbl" role="status" hidden class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"></p>
 
+        <div id="avisoLucros" role="status" hidden class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 space-y-1"></div>
+
         <!-- GRID PRINCIPAL: ENTRADAS (ESQUERDA) + ANÁLISE PROFUNDA (DIREITA) -->
         <div id="mainGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
 
@@ -1084,7 +1086,7 @@
             });
 
             const regras = Calculo.regrasDoAno(Infinity);
-            const { renda, empresas, dependentes: efeitos, pgbl, deducoes, economia, declaracao, destinacao, cronograma } = Calculo.calcular(lerEntrada(), regras);
+            const { renda, empresas, dependentes: efeitos, pgbl, deducoes, economia, declaracao, destinacao, alertas, cronograma } = Calculo.calcular(lerEntrada(), regras);
 
             document.getElementById('labelTotalBasicaAnual').textContent = formatBRL(pgbl.basica);
             renderPJCustos(empresas);
@@ -1140,6 +1142,8 @@
                 ? 'O PGBL não reduz seu imposto neste cenário: você já não tem imposto a pagar.'
                 : 'O PGBL não reduz seu imposto neste cenário: mesmo com o aporte, a declaração simplificada continua melhor.';
 
+            renderAvisoLucros(alertas, regras);
+
             // Comparador entre declaração completa e simplificada
             document.getElementById('compDeducoes').innerHTML = [
                 [informado ? 'INSS no ano (informado)' : 'INSS no ano (calculado)', deducoes.inss],
@@ -1179,6 +1183,23 @@
             renderMonthlyTable(cronograma, renda, pgbl);
 
             buildPrintSummary(deducoes, empresas);
+        }
+
+        function renderAvisoLucros({ empresasAcimaDoLimite, rendaAnualAlta }, regras) {
+            const avisos = [];
+            if (empresasAcimaDoLimite.length > 0) {
+                const nomes = empresasAcimaDoLimite.map((i) => pjList[i].nome).join(', ');
+                avisos.push(`Lucros acima de ${formatBRL(regras.lucros.mensalPorEmpresa)} no mês em ${nomes}: há retenção de 10% na fonte.`);
+            }
+            if (rendaAnualAlta) avisos.push(`Renda do ano acima de ${formatBRL(regras.lucros.rendaAnual)}, somando os lucros: pode haver tributação mínima.`);
+
+            const caixa = document.getElementById('avisoLucros');
+            caixa.hidden = avisos.length === 0;
+            caixa.replaceChildren(...(avisos.length ? [...avisos, 'Este imposto extra não está no resultado. Consulte um contador.'] : []).map((texto) => {
+                const p = document.createElement('p');
+                p.textContent = texto;
+                return p;
+            }));
         }
 
         function mostrarDestinacao() {

@@ -223,3 +223,12 @@ test('na simplificada não há destinação', () => {
     assert.equal(r.destinacao.excedente, 100);
     assert.equal(r.destinacao.disponivel, 0);
 });
+
+test('alerta de lucros só acima dos limites', () => {
+    const empresa = (lucroMensal) => ({ proLaboreMensal: 0, mesesProLabore: 12, lucroMensal });
+    const alertas = (...lucros) => calcular({ ...comRenda, empresas: lucros.map(empresa) }).alertas;
+    assert.deepEqual(alertas(40000), { empresasAcimaDoLimite: [], rendaAnualAlta: false }); // exatos R$ 600 mil
+    assert.deepEqual(alertas(40001), { empresasAcimaDoLimite: [], rendaAnualAlta: true });
+    assert.deepEqual(alertas(20000, 50001), { empresasAcimaDoLimite: [1], rendaAnualAlta: true });
+    assert.deepEqual(alertas(50000).empresasAcimaDoLimite, []);
+});
