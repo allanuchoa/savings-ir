@@ -44,12 +44,12 @@ sql/001_schema_sir.sql        tabelas dos planos
 ## Rodar localmente
 
 ```bash
-python -m http.server 8000
-# abra http://localhost:8000
+python -m http.server 5500
+# abra http://localhost:5500/?dev
 ```
 
-Para validar apenas a interface e os cálculos, sem sessão, remova temporariamente o
-`style="display: none"` do `<body>` e não carregue o bridge.
+O `?dev` só funciona em `localhost` e `127.0.0.1`. Ele pula o login do portal e mostra o cálculo rápido;
+os planos precisam de login, que só existe no site publicado.
 
 ## Testes
 

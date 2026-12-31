@@ -14,7 +14,8 @@ Ferramenta isolada do Allan Workbench. Siga as regras globais em `0. login porta
 
 ## Contratos que não devem ser quebrados
 
-- `<body style="display: none">` só é revelado pelo `workbench-bridge.js` após validar a sessão.
+- `<body style="display: none">` só é revelado pelo `workbench-bridge.js` após validar a sessão. A única
+  exceção é `?dev` em `localhost` ou `127.0.0.1`, sem login e sem planos.
 - `config.js` contém apenas chaves públicas (`anon`/publishable). Nunca inserir `service_role`.
 - O script do bridge é injetado a partir de `CONFIG.PORTAL_URL`; não copiar o arquivo para cá.
 - `sql/setup.sql` só faz `INSERT` em `applications` e `user_applications`. Nunca recriar policies
