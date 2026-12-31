@@ -7,8 +7,9 @@ Ferramenta isolada do Allan Workbench. Siga as regras globais em `0. login porta
 - Simulador de PGBL e eficiência tributária (CLT + PJ Simples Nacional).
 - O cálculo é client-side. O cálculo rápido não grava nada; os planos são gravados nas tabelas `sir_`
   (ADR 0001).
-- A UI herdada é single-file (`index.html`) com Tailwind CDN e Lucide. Exceção registrada com
-  `shortcut:`; não adicione novas dependências de UI.
+- A UI é HTML, CSS e JS sem framework: `index.html` e `estilo.css`. Não adicione dependências de UI.
+- Visual: cor cheia separa os blocos, sem contornos coloridos nem degradês, e com pouco texto. As
+  cores ficam em variáveis no início do `estilo.css`.
 
 ## Contratos que não devem ser quebrados
 
@@ -25,6 +26,8 @@ Ferramenta isolada do Allan Workbench. Siga as regras globais em `0. login porta
 
 - Preserve os IDs usados pelo JS inline (`kpi*`, `in*`, `tabelaMensalBody`, etc.).
 - Os planos ficam em `planos.js`.
+- Leitura e formato dos números ficam em `formato.js`. Todo campo de valor leva `data-dinheiro` e todo
+  campo de meses, `data-meses`: é o que barra letras e formata enquanto se digita.
 - O cálculo fica em `calculo.js`, sem acesso a tela, rede ou banco. Mude-o com teste em `tests/` e
   rode `node --test`.
 - Rode a página por HTTP local e confira os KPIs, a tabela mensal e o reset.

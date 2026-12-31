@@ -1,5 +1,5 @@
 // Planos gravados: titulares, anos e a troca entre o cálculo rápido e um plano aberto.
-// Usa da página: lerEntrada, preencherEntrada, definirAno, formatBRL. O cálculo não passa por aqui.
+// Usa da página: lerEntrada, preencherEntrada, definirAno, definirModo, formatBRL. O cálculo não passa por aqui.
 (function () {
     'use strict';
 
@@ -55,6 +55,7 @@
     let rapido = null;         // cálculo rápido guardado enquanto um plano está na tela
     let naLista = false;
     let ocupado = false;
+    let carregado = false;     // evita dizer "sem planos" antes de a lista chegar
 
     // ---------- Banco ----------
 
@@ -80,6 +81,7 @@
             executar(db.from('sir_titulares').select('id, apelido').order('apelido')),
             executar(db.from('sir_planos').select('*').order('ano', { ascending: false }))
         ]);
+        carregado = true;
     }
 
     // Uma ação por vez; a falha aparece em `saida` e nada do que está na tela se perde.
@@ -103,7 +105,7 @@
     function mostrarMensagem(texto, erro = false, id = 'planoMensagem') {
         el(id).textContent = texto;
         el(id).hidden = !texto;
-        el(id).className = `text-sm ${erro ? 'text-rose-300' : 'text-emerald-300'}`;
+        el(id).className = `mensagem ${erro ? 'mensagem-erro' : ''}`;
     }
 
     function criar(tag, classe, texto) {
@@ -113,7 +115,7 @@
         return no;
     }
 
-    function botao(texto, aoClicar, classe = 'plano-botao') {
+    function botao(texto, aoClicar, classe = 'botao') {
         const no = criar('button', classe, texto);
         no.type = 'button';
         no.addEventListener('click', aoClicar);
@@ -123,7 +125,23 @@
     const apelidoDe = (plano) => titulares.find((titular) => titular.id === plano.titular_id)?.apelido ?? '';
     const alterado = () => atual !== null && JSON.stringify(lerEntrada()) !== gravado;
     // Durante uma gravação não se troca de tela, para o resultado não cair no plano errado.
-    const podeSair = () => !ocupado && (!alterado() || confirm('Há alterações não salvas neste plano. Sair e descartar?'));
+    const podeSair = async () => !ocupado && (!alterado()
+        || await confirmar('Sair sem salvar?', 'Há alterações não salvas neste plano. Elas serão descartadas.', 'Sair e descartar'));
+
+    // Pergunta na própria página. Esc e Cancelar respondem não.
+    function confirmar(titulo, texto, acao, classe = 'botao-principal') {
+        const dialogo = el('dialogoConfirma');
+        if (dialogo.open) return Promise.resolve(false);
+        el('confirmaTitulo').textContent = titulo;
+        el('confirmaTexto').textContent = texto;
+        el('confirmaSim').textContent = acao;
+        el('confirmaSim').className = `botao ${classe}`;
+        dialogo.returnValue = '';
+        dialogo.showModal();
+        return new Promise((resolver) => {
+            dialogo.addEventListener('close', () => resolver(dialogo.returnValue === 'sim'), { once: true });
+        });
+    }
 
     function desenhar() {
         document.body.classList.toggle('vendo-lista', naLista);
@@ -132,6 +150,10 @@
         el('abaRapido').setAttribute('aria-pressed', String(!naLista && !atual));
         el('abaPlanos').setAttribute('aria-pressed', String(naLista || atual !== null));
         el('btnSalvarComoPlano').hidden = naLista || atual !== null;
+        el('btnSalvarFixo').textContent = atual ? 'Salvar' : 'Salvar como plano';
+        el('btnSalvarFixo').hidden = Boolean(atual?.fechamento);
+        el('btnSalvarFixo').disabled = false;
+        el('topoLista').hidden = !naLista;
         el('barraPlano').hidden = naLista || atual === null;
         el('listaPlanos').hidden = !naLista;
         if (naLista) desenharLista();
@@ -141,6 +163,7 @@
 
     function desenharBarra() {
         el('planoTitulo').textContent = `${apelidoDe(atual)} · ${atual.ano}`;
+        pintarAvatar(el('planoAvatar'), titulares.find((titular) => titular.id === atual.titular_id));
         const seguinte = planoSeguinte();
         el('btnAnoSeguinte').textContent = seguinte ? `Abrir ${seguinte.ano}` : `Criar ${atual.ano + 1}`;
         el('btnAnoSeguinte').hidden = !seguinte && atual.ano + 1 > ultimoAno();
@@ -159,10 +182,14 @@
         const avisos = pessoasRepetidas(todos).filter((aviso) => naLista || (atual && envolve(aviso)));
 
         el('avisoRepetidas').hidden = avisos.length === 0;
-        el('avisoRepetidas').replaceChildren(...avisos.map(({ nome, ano, titular, dependenteEm }) => {
+        const textos = avisos.map(({ nome, ano, titular, dependenteEm }) => {
             const onde = dependenteEm.map((dono) => `${dono} · ${ano}`).join(' e ');
-            return criar('p', '', `${nome} ${titular ? `é titular do plano ${nome} · ${ano} e também ` : ''}é dependente em ${onde}.`);
-        }), ...(avisos.length ? [criar('p', 'text-xs', 'Cada pessoa só pode constar em uma declaração por ano. Se forem pessoas diferentes, mude um dos apelidos.')] : []));
+            return `${nome} ${titular ? `é titular do plano ${nome} · ${ano} e também ` : ''}é dependente em ${onde}.`;
+        });
+        const caixa = criar('div', '');
+        caixa.append(...[...textos, 'Cada pessoa só pode constar em uma declaração por ano. Se forem pessoas diferentes, mude um dos apelidos.']
+            .map((texto) => criar('p', '', texto)));
+        el('avisoRepetidas').replaceChildren(caixa);
     }
 
     function atualizarEstado() {
@@ -178,34 +205,69 @@
         el('btnPlanejar').disabled = el('btnDeclarar').disabled = Boolean(fechado);
         el('btnFecharPlano').hidden = Boolean(fechado) || modo !== 'declarar';
         el('btnReabrirPlano').hidden = !fechado;
-        el('planoEstado').className = `text-xs ${mudou ? 'text-amber-300' : 'text-slate-400'}`;
-        el('btnSalvarPlano').disabled = !mudou;
+        el('planoEstado').className = `estado ${mudou ? 'estado-pendente' : ''}`;
+        el('btnSalvarPlano').disabled = el('btnSalvarFixo').disabled = !mudou;
+    }
+
+    // Cada titular fica com a mesma cor na lista e no plano
+    const CORES = ['var(--salario)', 'var(--pgbl)', 'var(--doacoes)', 'var(--amarelo)', 'var(--familia)'];
+    function pintarAvatar(no, titular) {
+        no.textContent = [...titular.apelido.trim()][0].toUpperCase();
+        no.style.setProperty('--cor', CORES[titulares.indexOf(titular) % CORES.length]);
+        return no;
+    }
+
+    // O que a lista mostra de um plano: situação, resultado e o próximo passo
+    function resumoDoPlano({ ano, entrada, fechamento }) {
+        const regras = fechamento?.regras ?? Calculo.regrasDoAno(ano);
+        const { renda, pgbl, economia, acerto } = fechamento?.resultado ?? Calculo.calcular(entrada, regras);
+        const declarar = entrada.modo === 'declarar';
+        const passo = fechamento ? `Fechado em ${new Date(fechamento.em).toLocaleDateString('pt-BR')}`
+            : renda.tributavel === 0 ? 'Preencha a renda'
+                : declarar ? 'Entregar a declaração e fechar o plano'
+                    : pgbl.reduzImposto && pgbl.falta > 0.005 ? `Aportar ${formatBRL(pgbl.falta)} até 31/12`
+                        : 'Nenhum aporte a fazer';
+        return {
+            rotulo: !declarar ? 'Economiza' : acerto >= 0 ? 'A restituir' : 'A pagar',
+            valor: formatBRL(declarar ? Math.abs(acerto) : economia.total),
+            passo: regras.provisorias && !fechamento ? `Provisório · ${passo}` : passo,
+            situacao: fechamento ? 'Fechado' : declarar ? 'Declarando' : 'Planejando',
+            cor: fechamento ? 'var(--doacoes)' : declarar ? 'var(--salario)' : 'var(--amarelo)'
+        };
+    }
+
+    function linhaDoPlano(plano) {
+        const { rotulo, valor, passo, situacao, cor } = resumoDoPlano(plano);
+        const linha = botao('', () => abrir(plano), 'plano-linha');
+        linha.style.setProperty('--cor', cor);
+        linha.append(
+            criar('span', 'plano-ano', plano.ano), criar('span', 'plano-situacao', situacao),
+            criar('span', 'plano-rotulo', rotulo), criar('span', 'plano-valor valor', valor),
+            criar('span', 'plano-passo', passo)
+        );
+        return linha;
     }
 
     function desenharLista() {
-        const lista = el('listaTitulares');
-        lista.replaceChildren(...titulares.map((titular) => {
+        el('listaTitulares').replaceChildren(...titulares.map((titular) => {
             const dele = planos.filter((plano) => plano.titular_id === titular.id);
-            const cartao = criar('div', 'glass-card rounded-2xl p-4 sm:p-5 space-y-3');
-            const topo = criar('div', 'flex items-center justify-between gap-3');
-            topo.append(
-                criar('h3', 'text-base font-bold text-white break-words min-w-0', titular.apelido),
-                botao('Excluir titular', () => excluirTitular(titular, dele.length), 'plano-botao plano-botao-perigo')
-            );
-            const anos = criar('div', 'flex flex-wrap gap-2');
-            anos.append(...dele.map((plano) => botao(rotuloDoPlano(plano), () => abrir(plano))));
-            if (dele.length === 0) anos.append(criar('p', 'text-xs text-slate-400', 'Nenhum plano.'));
-            cartao.append(topo, anos);
+            const cartao = criar('section', 'cartao');
+            const topo = criar('div', 'titular-topo');
+            const avatar = pintarAvatar(criar('span', 'avatar'), titular);
+            avatar.setAttribute('aria-hidden', 'true');
+            topo.append(avatar, criar('h2', '', titular.apelido),
+                botao('Excluir titular', () => excluirTitular(titular, dele.length), 'botao botao-perigo'));
+            cartao.append(topo, ...dele.map(linhaDoPlano));
+            if (dele.length === 0) cartao.append(criar('p', 'nota', 'Nenhum plano.'));
             return cartao;
         }));
-        if (titulares.length === 0) {
-            lista.append(criar('p', 'text-sm text-slate-400', 'Você ainda não tem planos. Crie um para cada pessoa cuja declaração você acompanha.'));
+        if (titulares.length === 0 && carregado) {
+            el('listaTitulares').append(criar('p', 'vazio', 'Você ainda não tem planos. Crie um para cada pessoa cuja declaração você acompanha.'));
         }
     }
 
     const planoSeguinte = () => planos.find((plano) => plano.titular_id === atual.titular_id && plano.ano === atual.ano + 1);
     const ultimoAno = () => Math.max(new Date().getFullYear(), PRIMEIRO_ANO) + 1;
-    const rotuloDoPlano = (plano) => (plano.fechamento ? `${plano.ano} · Fechado` : String(plano.ano));
 
     // ---------- Navegação ----------
 
@@ -221,8 +283,8 @@
         window.scrollTo(0, 0);
     }
 
-    function abrir(plano) {
-        if (!podeSair()) return;
+    async function abrir(plano) {
+        if (!(await podeSair())) return;
         if (!atual && !rapido) rapido = lerEntrada();
         mostrarMensagem('');
         mostrarNaTela(plano);
@@ -236,16 +298,16 @@
         rapido = null;
     }
 
-    function irParaRapido() {
-        if (!podeSair()) return;
+    async function irParaRapido() {
+        if (!(await podeSair())) return;
         if (atual) fecharTela();
         naLista = false;
         mostrarMensagem('');
         desenhar();
     }
 
-    function irParaLista() {
-        if (naLista || !podeSair()) return;
+    async function irParaLista() {
+        if (naLista || !(await podeSair())) return;
         if (atual) fecharTela();
         naLista = true;
         mostrarMensagem('');
@@ -278,10 +340,10 @@
         el('dialogoPlano').showModal();
     }
 
-    function irParaAnoSeguinte() {
+    async function irParaAnoSeguinte() {
         const seguinte = planoSeguinte();
         if (seguinte) return abrir(seguinte);
-        if (!podeSair()) return;
+        if (!(await podeSair())) return;
         const anterior = atual;
         abrirDialogo(`Começar ${anterior.ano + 1}`,
             () => (el('dialogoCopiar').checked ? copiarParaAnoSeguinte(anterior.entrada) : {}),
@@ -328,8 +390,8 @@
         });
     }
 
-    function fecharPlano() {
-        if (!confirm('Fechar o plano? Ele guarda os valores, o resultado e as regras de hoje e passa a ser só leitura. Você pode reabrir para retificar.')) return;
+    async function fecharPlano() {
+        if (!(await confirmar('Fechar o plano?', 'Ele guarda os valores, o resultado e as regras de hoje e passa a ser só leitura. Você pode reabrir para retificar.', 'Fechar plano'))) return;
         tentar(async () => {
             const entrada = lerEntrada();
             const regras = Calculo.regrasDoAno(atual.ano);
@@ -339,8 +401,8 @@
         });
     }
 
-    function reabrirPlano() {
-        if (!confirm('Reabrir o plano? O resultado guardado no fechamento é descartado e volta a ser calculado com as regras atuais.')) return;
+    async function reabrirPlano() {
+        if (!(await confirmar('Reabrir o plano?', 'O resultado guardado no fechamento é descartado e volta a ser calculado com as regras atuais.', 'Reabrir'))) return;
         tentar(async () => {
             await gravar({ fechamento: null });
             mostrarNaTela(atual);
@@ -348,8 +410,8 @@
         });
     }
 
-    function excluirPlano() {
-        if (!confirm(`Excluir o plano ${el('planoTitulo').textContent}? Não dá para desfazer.`)) return;
+    async function excluirPlano() {
+        if (!(await confirmar(`Excluir ${el('planoTitulo').textContent}?`, 'Não dá para desfazer.', 'Excluir', 'botao-apagar'))) return;
         tentar(async () => {
             await executar(db.from('sir_planos').delete().eq('id', atual.id));
             planos = planos.filter((plano) => plano.id !== atual.id);
@@ -360,9 +422,9 @@
         });
     }
 
-    function excluirTitular(titular, quantidade) {
+    async function excluirTitular(titular, quantidade) {
         const planosDela = quantidade === 0 ? '' : ` e ${quantidade} ${quantidade === 1 ? 'plano' : 'planos'}`;
-        if (!confirm(`Excluir ${titular.apelido}${planosDela}? Não dá para desfazer.`)) return;
+        if (!(await confirmar(`Excluir ${titular.apelido}${planosDela}?`, 'Não dá para desfazer.', 'Excluir', 'botao-apagar'))) return;
         tentar(async () => {
             await executar(db.from('sir_titulares').delete().eq('id', titular.id));
             titulares = titulares.filter((item) => item !== titular);
@@ -383,6 +445,8 @@
         el('abaRapido').addEventListener('click', irParaRapido);
         el('abaPlanos').addEventListener('click', irParaLista);
         el('btnSalvarComoPlano').addEventListener('click', () => abrirDialogo('Salvar como plano', lerEntrada));
+        el('btnSalvarFixo').addEventListener('click', () => (atual ? salvar() : abrirDialogo('Salvar como plano', lerEntrada)));
+        el('btnVoltarPlanos').addEventListener('click', irParaLista);
         el('btnNovoPlano').addEventListener('click', () => abrirDialogo('Novo plano', () => ({ mesesRestantes: 12 })));
         el('btnSalvarPlano').addEventListener('click', salvar);
         el('btnPlanejar').addEventListener('click', () => definirModo('planejar'));
@@ -396,9 +460,10 @@
         window.addEventListener('beforeunload', (evento) => { if (alterado()) evento.preventDefault(); });
         window.aoRecalcular = atualizarEstado;
 
-        el('areaPlanos').hidden = false;
+        el('areaPlanos').hidden = el('abasPlanos').hidden = false;
         desenhar();
         await tentar(carregar);
+        desenhar();
     }
 
     window.addEventListener('load', iniciar);

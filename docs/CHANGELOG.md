@@ -1,5 +1,20 @@
 # Changelog — Savings IR
 
+## [1.4.0] - 2026-12-31
+### Adicionado
+- Gráficos das deduções e do PGBL por mês.
+- A lista de planos mostra situação, resultado e próximo passo de cada ano.
+- No celular, o resultado e o botão Salvar ficam fixos no rodapé.
+
+### Modificado
+- Visual novo em todas as telas e no PDF, com um assunto aberto por vez nas entradas. - (Autor: Agente de IA Claude Opus 5.6)
+- **Destinação do imposto** fica sempre visível.
+- As confirmações dos planos aparecem na própria página, não mais em janelas do navegador.
+- CSS próprio em `estilo.css`; a página deixa de carregar Tailwind e Lucide.
+
+### Corrigido
+- Campos de valor só aceitam números e se formatam enquanto se digita (`10.000,00`). Campos de meses só aceitam de 0 a 12.
+
 ## [1.3.0] - 2026-12-31
 ### Adicionado
 - **Planos**: salvar um cálculo rápido como plano de um titular e ano, com lista, edição e exclusão. Convidados continuam só com o cálculo rápido. - (Autor: Agente de IA Claude Opus 5.6)

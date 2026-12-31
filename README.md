@@ -11,10 +11,12 @@ o relatório sai em PDF pelo próprio navegador (**Exportar PDF** → salvar com
 ## Estrutura
 
 ```
-index.html                    interface (single-file herdado)
+index.html                    interface
+estilo.css                    visual da tela e do PDF
+formato.js                    leitura e formato dos números digitados
 regras.js                     regras fiscais por ano-calendário
 calculo.js                    cálculo, sem acesso a tela, rede ou banco
-tests/                        testes do cálculo
+tests/                        testes do cálculo, dos planos e dos números
 config.js                     chaves públicas do Supabase + URL do portal
 planos.js                     planos gravados: lista, edição e exclusão
 supabase.js                   client Supabase (sessão compartilhada)
@@ -28,8 +30,7 @@ sql/setup.sql                 registro no registry do portal (INSERT idempotente
 sql/001_schema_sir.sql        tabelas dos planos
 ```
 
-> A UI herdada usa Tailwind via CDN e Lucide. É uma exceção consciente à regra de CSS vanilla,
-> marcada com `shortcut:` no `index.html`; migrar quando a interface estabilizar.
+> A interface não usa framework. Os ícones são traços do Lucide copiados para o `index.html`.
 
 ## Autenticação (SSO do Workbench)
 

@@ -1,863 +1,450 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Savings IR - Allan Workbench</title>
-    <meta name="description" content="Simulador de PGBL e eficiência tributária para pessoa física híbrida (CLT + CNPJs no Simples Nacional). O cálculo roda no navegador.">
-    <!-- shortcut: Tailwind CDN vem da versão standalone da calculadora; migrar para CSS vanilla quando a UI estabilizar -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="description" content="Como pagar menos imposto de renda: PGBL, saúde, educação, dependentes, doações e pró-labore. O cálculo roda no navegador.">
+    <meta name="theme-color" content="#1b1030">
 
     <!-- Supabase JS Client SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#ecfdf5',
-                            100: '#d1fae5',
-                            400: '#34d399',
-                            500: '#10b981',
-                            600: '#059669',
-                            900: '#064e3b',
-                        },
-                        slate: {
-                            850: '#151e2e',
-                            900: '#0f172a',
-                            950: '#020617',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        body {
-            background-color: #090d16;
-            color: #f8fafc;
-            overflow-x: hidden;
-        }
-        .glass-card {
-            background: rgba(15, 23, 42, 0.75);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        .glass-card-highlight {
-            background: linear-gradient(145deg, rgba(16, 185, 129, 0.12) 0%, rgba(15, 23, 42, 0.85) 100%);
-            border: 1px solid rgba(16, 185, 129, 0.3);
-        }
-        .input-field {
-            background: rgba(2, 6, 23, 0.65);
-            border: 1px solid rgba(148, 163, 184, 0.2);
-            transition: all 0.2s ease;
-        }
-        .input-field:focus {
-            outline: none;
-            border-color: #10b981;
-            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
-        }
-        /* Custom scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #090d16;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #1e293b;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #334155;
-        }
-
-        /* Mobile: evita zoom automatico do iOS em campos e garante alvo de toque */
-        @media (max-width: 640px) {
-            input, select { font-size: 16px !important; }
-            button { min-height: 40px; }
-        }
-        /* Planos */
-        [hidden] { display: none !important; }
-        .vendo-lista main > :not(#areaPlanos), .vendo-lista .so-calculo { display: none !important; }
-        .plano-botao {
-            display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 14px;
-            border-radius: 12px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0;
-            font-size: 12px; font-weight: 600; cursor: pointer;
-        }
-        .plano-botao:hover:not(:disabled) { background: #334155; }
-        .plano-botao:disabled { opacity: .45; cursor: default; }
-        .plano-botao:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
-        .plano-botao[aria-pressed="true"], .plano-botao-principal { background: #059669; border-color: #10b981; color: #fff; }
-        .plano-botao-principal:hover:not(:disabled) { background: #047857; }
-        .plano-botao-perigo { background: transparent; border-color: transparent; color: #fb7185; }
-
-        .plano-fechado .so-aberto, .com-plano .so-rapido { display: none !important; }
-        .modo-declarar .so-planejar, body:not(.modo-declarar) .so-declarar { display: none !important; }
-
-        summary { list-style: none; }
-        summary::marker { content: ''; }
-        summary::-webkit-details-marker { display: none; }
-
-        /* Relatorio impresso / PDF */
-        .print-only { display: none; }
-        @media print {
-            @page { size: A4 portrait; margin: 12mm; }
-            body { display: block !important; background: #fff !important; color: #111827 !important; }
-            header, .print-hide, button { display: none !important; }
-            main { max-width: none !important; margin: 0 !important; padding: 0 !important; }
-            main * { color: #1f2937 !important; }
-            main .text-amber-300, main .text-amber-400 { color: #b45309 !important; }
-            main .text-emerald-300, main .text-emerald-400 { color: #047857 !important; }
-            main .text-indigo-300 { color: #4338ca !important; }
-            main .text-purple-300 { color: #7e22ce !important; }
-            main [class*="bg-"] { background: transparent !important; }
-            main [class*="border"] { border-color: #d1d5db !important; }
-            main [class*="shadow"] { box-shadow: none !important; }
-            main .glass-card, main .glass-card-highlight {
-                background: #fff !important;
-                border: 1px solid #d1d5db !important;
-                border-radius: 6px !important;
-                backdrop-filter: none !important;
-                break-inside: avoid;
-            }
-            main > * + * { margin-top: 10px !important; }
-            #mainGrid { display: block !important; }
-            #kpiGrid { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 6px !important; }
-            #kpiGrid > div { break-inside: avoid; }
-            #kpiGrid .kpi-value { font-size: 15px !important; }
-            main h1 { font-size: 20px !important; }
-            main h2, main h3 { font-size: 12px !important; }
-            main table { width: 100% !important; min-width: 0 !important; font-size: 9px !important; }
-            main table * { font-size: inherit !important; letter-spacing: 0 !important; }
-            main .overflow-x-auto { overflow: visible !important; }
-            main thead { display: table-header-group; }
-            main th { background: #f3f4f6 !important; padding: 4px !important; }
-            main td { padding: 3px 4px !important; }
-            main tbody tr:nth-child(even) { background: #f9fafb !important; }
-            main tfoot { background: #f3f4f6 !important; }
-            #boxAporte { background: #fffbeb !important; }
-            #boxEconomia { background: #ecfdf5 !important; }
-            #memRendaRow, #memLimiteRow { background: #f9fafb !important; }
-            #kpiEconomiaTotal, #kpiEconomiaExtra, #memEconomiaTotal, #memEcoIncremental, #compStatusBadge { color: #047857 !important; }
-            #kpiAporteFaltante, #kpiParcelaMensal, #memFaltaAportar, #memValorParcela { color: #b45309 !important; }
-            #compProgressBar { background: #10b981 !important; }
-            .print-only { display: block !important; }
-            .print-head { border-bottom: 2px solid #10b981; padding-bottom: 8px; margin-bottom: 12px; }
-            .print-brand { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: #047857 !important; font-weight: 700; }
-            .print-head h1 { margin: 4px 0 2px; }
-            .print-head p { font-size: 10px !important; color: #4b5563 !important; }
-            .print-date { margin-top: 4px; }
-            .print-premissas { margin-bottom: 14px; break-inside: avoid; }
-            .print-premissas h2 { font-size: 11px !important; text-transform: uppercase; letter-spacing: .08em; color: #047857 !important; margin-bottom: 6px; }
-            .print-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px 18px; }
-            .print-item { display: flex; justify-content: space-between; gap: 8px; min-width: 0; border-bottom: 1px solid #e5e7eb; padding: 3px 0; font-size: 9px !important; }
-            .print-item span { color: #6b7280 !important; }
-            .print-item strong { font-family: "JetBrains Mono", monospace; font-weight: 600; white-space: nowrap; }
-            .print-footer { margin-top: 12px; border-top: 1px solid #e5e7eb; padding-top: 6px; font-size: 8px !important; color: #6b7280 !important; }
-        }
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="estilo.css">
 </head>
-<body style="display: none;" class="min-h-screen antialiased selection:bg-emerald-500 selection:text-white pb-16">
+<body style="display: none;">
 
-    <!-- Top Header / Navbar -->
-    <header id="toolHeader" class="sm:sticky sm:top-0 sm:z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-900/40 border border-emerald-400/30 shrink-0">
-                    <i data-lucide="landmark" class="w-5 h-5 sm:w-6 sm:h-6 text-white"></i>
-                </div>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">Simulador PGBL &amp; Eficiência Tributária</h1>
-                        <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            <span>IRPF <span data-ano="0"></span> / <span data-ano="1"></span></span>
-                        </span>
-                    </div>
-                    <p class="hidden sm:block text-xs sm:text-sm text-slate-400">Como pagar menos imposto de renda: pessoa física (CLT + Múltiplos CNPJs no Simples Nacional)</p>
-                </div>
-            </div>
+    <!-- Ícones (traços do Lucide), usados com <use href="#i-nome"> -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+        <symbol id="i-landmark" viewBox="0 0 24 24"><path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z"/></symbol>
+        <symbol id="i-arquivo" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 18v-6M9 15l3 3 3-3"/></symbol>
+        <symbol id="i-volta" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+        <symbol id="i-mais" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+        <symbol id="i-trend" viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+        <symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+        <symbol id="i-alvo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+        <symbol id="i-recibo" viewBox="0 0 24 24"><path d="M5 2v20l2.5-1.5L10 22l2-1.5L14 22l2.5-1.5L19 22V2l-2.5 1.5L14 2l-2 1.5L10 2 7.5 3.5zM9 8h6M9 12h6"/></symbol>
+        <symbol id="i-presente" viewBox="0 0 24 24"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></symbol>
+        <symbol id="i-mala" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></symbol>
+        <symbol id="i-seta" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+        <symbol id="i-predio" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18zM10 6h4M10 10h4M10 14h4M10 18h4"/></symbol>
+        <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V6l8-4 8 4zM9 12l2 2 4-4"/></symbol>
+        <symbol id="i-coracao" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></symbol>
+        <symbol id="i-gente" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+        <symbol id="i-balanca" viewBox="0 0 24 24"><path d="M16 16l3-8 3 8a5 5 0 0 1-6 0zM2 16l3-8 3 8a5 5 0 0 1-6 0zM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
+        <symbol id="i-agenda" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    </svg>
 
-            <div class="so-calculo flex items-center gap-2 overflow-x-auto pb-0.5">
-                <button onclick="restaurarExemplo()" id="btnRestaurar" title="Restaurar exemplo inicial" aria-label="Restaurar exemplo inicial" class="so-rapido inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer active:scale-95 shrink-0">
-                    <i data-lucide="rotate-ccw" class="w-4 h-4 text-emerald-400"></i>
-                    <span>Restaurar</span>
-                </button>
-                <button onclick="addSamplePJ()" title="Adicionar CNPJ de exemplo" aria-label="Adicionar CNPJ de exemplo" class="so-aberto inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 transition-all cursor-pointer active:scale-95 shrink-0">
-                    <i data-lucide="plus-circle" class="w-4 h-4 text-indigo-400"></i>
-                    <span>+ CNPJ</span>
-                </button>
-                <button onclick="window.print()" title="Exportar PDF" aria-label="Exportar PDF" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-all cursor-pointer active:scale-95 shrink-0">
-                    <i data-lucide="file-down" class="w-4 h-4"></i>
-                    <span class="sm:hidden">PDF</span>
-                    <span class="hidden sm:inline">Exportar PDF</span>
-                </button>
-            </div>
+    <header id="toolHeader" class="faixa">
+        <div class="marca">
+            <span class="marca-simbolo"><svg class="icone" aria-hidden="true"><use href="#i-landmark"/></svg></span>
+            <span class="marca-nome">Savings IR</span>
+            <span class="marca-ano" title="Ano-calendário"><span data-ano></span></span>
         </div>
+        <!-- Só aparece para quem pode gravar (planos.js) -->
+        <nav id="abasPlanos" class="segmentos" aria-label="Áreas" hidden>
+            <button type="button" id="abaRapido" class="botao">Cálculo rápido</button>
+            <button type="button" id="abaPlanos" class="botao">Planos</button>
+        </nav>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5 sm:space-y-8">
+    <main class="faixa">
 
-        <!-- Planos: só aparece para quem pode gravar (planos.js) -->
-        <section id="areaPlanos" hidden aria-label="Planos" class="print-hide space-y-4">
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="abaRapido" class="plano-botao">Cálculo rápido</button>
-                <button type="button" id="abaPlanos" class="plano-botao">Planos</button>
-                <button type="button" id="btnSalvarComoPlano" class="plano-botao sm:ml-auto">Salvar como plano</button>
-            </div>
-
-            <div id="barraPlano" hidden class="glass-card rounded-2xl p-4 flex flex-wrap items-center gap-3">
-                <div class="min-w-0 mr-auto">
-                    <h2 id="planoTitulo" class="text-lg font-bold text-white break-words"></h2>
-                    <p id="planoEstado" role="status" class="text-xs text-slate-400"></p>
-                </div>
-                <div role="group" aria-label="O que fazer neste plano" class="flex gap-1">
-                    <button type="button" id="btnPlanejar" class="plano-botao">Planejar</button>
-                    <button type="button" id="btnDeclarar" class="plano-botao">Declarar</button>
-                </div>
-                <button type="button" id="btnExcluirPlano" class="plano-botao plano-botao-perigo">Excluir</button>
-                <button type="button" id="btnFecharPlano" class="plano-botao">Fechar plano</button>
-                <button type="button" id="btnReabrirPlano" class="plano-botao">Reabrir</button>
-                <button type="button" id="btnAnoSeguinte" class="plano-botao"></button>
-                <button type="button" id="btnSalvarPlano" class="so-aberto plano-botao plano-botao-principal">Salvar</button>
-            </div>
-
-            <p id="planoMensagem" role="status" hidden></p>
-
-            <div id="avisoRepetidas" role="status" hidden class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 space-y-1"></div>
-
-            <div id="listaPlanos" hidden class="space-y-4">
-                <div class="flex items-center justify-between gap-3">
-                    <h2 class="text-lg font-bold text-white">Planos</h2>
-                    <button type="button" id="btnNovoPlano" class="plano-botao plano-botao-principal">Novo plano</button>
-                </div>
-                <div id="listaTitulares" class="space-y-3"></div>
-            </div>
-        </section>
-
-        <!-- Cabecalho do relatorio impresso -->
-        <div class="print-only print-head">
-            <div class="print-brand">Allan Workbench · Savings IR</div>
-            <h1>Simulação PGBL &amp; Eficiência Tributária</h1>
-            <p>Pessoa física híbrida (CLT + CNPJs no Simples Nacional) · Ano-calendário <span data-ano="0"></span></p>
-            <p id="printPlano"></p>
-            <p id="printData" class="print-date"></p>
-        </div>
-
-        <section class="print-only print-premissas">
-            <h2>Premissas da simulação</h2>
-            <div id="printPremissasGrid" class="print-grid"></div>
-        </section>
-
-        <!-- Regra do 12% — resumida e sob demanda -->
-        <details class="group rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3 sm:px-5 sm:py-4 print-hide">
-            <summary class="flex items-center gap-2 cursor-pointer select-none">
-                <i data-lucide="lightbulb" class="w-4 h-4 text-amber-400 shrink-0"></i>
-                <span class="text-xs sm:text-sm font-semibold text-slate-200">A "pegadinha" do Simples Nacional no cálculo do PGBL (12%)</span>
-                <span class="ml-auto text-slate-500 text-xs transition-transform group-open:rotate-180">▾</span>
-            </summary>
-            <p class="mt-3 text-[11px] sm:text-sm text-slate-400 leading-relaxed">
-                O limite de dedução do PGBL é de <strong class="text-slate-200">12% sobre a Renda Bruta Anual Tributável</strong>. No Simples Nacional, a <strong class="text-slate-200">Distribuição de Lucros / Dividendos</strong> é classificada como <em>Rendimento Isento e Não Tributável</em> — ou seja, <strong class="text-slate-200">não aumenta seu teto de PGBL</strong> (embora forneça o caixa livre para você investir). Apenas o seu <strong class="text-slate-200">Salário CLT</strong> somado ao <strong class="text-slate-200">Pró-Labore Bruto dos CNPJs</strong> entram na base de cálculo dos 12%.
-            </p>
-        </details>
-
-        <!-- KPI SUMMARY CARDS -->
-        <section id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <!-- Card 1: Renda Bruta Tributável Anual -->
-            <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-[10px] sm:text-xs font-medium uppercase tracking-wider text-slate-400">Renda Bruta Tributável</span>
-                    <div class="hidden sm:block p-2 rounded-lg bg-slate-800/60 text-slate-400">
-                        <i data-lucide="wallet" class="w-4 h-4"></i>
-                    </div>
-                </div>
+        <!-- Cabeçalho do relatório impresso -->
+        <div class="print-only">
+            <div class="print-topo">
                 <div>
-                    <div id="kpiRendaTributavel" class="kpi-value text-[15px] sm:text-2xl xl:text-3xl font-bold font-mono text-white tracking-tighter"></div>
-                    <div class="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-slate-400 border-t border-slate-800/80 pt-2">
-                        <span>CLT: <strong id="kpiSubCLT" class="text-slate-200 font-mono"></strong></span>
-                        <span>Pró-Labore: <strong id="kpiSubProLabore" class="text-indigo-300 font-mono"></strong></span>
-                    </div>
+                    <p class="print-marca">Allan Workbench · Savings IR</p>
+                    <h1>Simulação do imposto de renda</h1>
+                    <p id="printPlano"></p>
                 </div>
-            </div>
-
-            <!-- Card 2: Limite 12% PGBL (Abatimento da Base IRPF) -->
-            <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-[10px] sm:text-xs font-medium uppercase tracking-wider text-slate-400">Limite 12% Ano (Teto PGBL)</span>
-                    <div class="hidden sm:block p-2 rounded-lg bg-slate-800/60 text-slate-400">
-                        <i data-lucide="shield-check" class="w-4 h-4"></i>
-                    </div>
-                </div>
-                <div>
-                    <div id="kpiLimite12" class="kpi-value text-[15px] sm:text-2xl xl:text-3xl font-bold font-mono text-purple-300 tracking-tighter"></div>
-                    <div class="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-slate-400 border-t border-slate-800/80 pt-2">
-                        <span>Já aportado (Básica/Vol.):</span>
-                        <strong id="kpiJaAportado" class="text-slate-200 font-mono"></strong>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Card do modo Declarar: imposto a restituir ou a pagar -->
-            <div class="so-declarar glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between border-amber-500/30">
-                <span id="kpiAcertoRotulo" class="text-[10px] sm:text-xs font-medium uppercase tracking-wider text-amber-300 mb-3"></span>
-                <div>
-                    <div id="kpiAcerto" class="kpi-value text-[15px] sm:text-2xl xl:text-3xl font-bold font-mono text-amber-400 tracking-tighter"></div>
-                    <div class="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-slate-300 border-t border-slate-800/80 pt-2">
-                        <span>Imposto do ano:</span>
-                        <strong id="kpiImposto" class="text-white font-mono"></strong>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Card 3: Contribuições a Serem Efetuadas (Aporte Adicional) -->
-            <div class="so-planejar glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden border-amber-500/30">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-[10px] sm:text-xs font-medium uppercase tracking-wider text-amber-300">Aporte Adicional (Falta Aportar)</span>
-                    <div class="hidden sm:block p-2 rounded-lg bg-slate-800/60 text-amber-400">
-                        <i data-lucide="target" class="w-4 h-4"></i>
-                    </div>
-                </div>
-                <div>
-                    <div id="kpiAporteFaltante" class="kpi-value text-[15px] sm:text-2xl xl:text-3xl font-bold font-mono text-amber-400 tracking-tighter"></div>
-                    <div class="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-slate-300 border-t border-slate-800/80 pt-2">
-                        <span id="kpiLabelParcelas"></span>
-                        <strong id="kpiParcelaMensal" class="text-amber-300 font-mono"></strong>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Card 4: Economia de IR -->
-            <div class="glass-card-highlight rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-emerald-300">Economia de IR</span>
-                    <div class="hidden sm:block p-2 rounded-lg bg-slate-800/60 text-emerald-300">
-                        <i data-lucide="trending-up" class="w-4 h-4"></i>
-                    </div>
-                </div>
-                <div>
-                    <div id="kpiEconomiaTotal" class="kpi-value text-[15px] sm:text-2xl xl:text-3xl font-bold font-mono text-emerald-400 tracking-tighter"></div>
-                    <div class="so-planejar mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-emerald-200/80 border-t border-emerald-500/20 pt-2">
-                        <span>Só do aporte extra:</span>
-                        <strong id="kpiEconomiaExtra" class="text-white font-mono"></strong>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <p id="avisoRegras" role="status" hidden class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"></p>
-        <p id="avisoPgbl" role="status" hidden class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"></p>
-
-        <div id="avisoLucros" role="status" hidden class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 space-y-1"></div>
-
-        <!-- GRID PRINCIPAL: ENTRADAS (ESQUERDA) + ANÁLISE PROFUNDA (DIREITA) -->
-        <div id="mainGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-
-            <!-- COLUNA ESQUERDA: INPUTS CLT E MÚLTIPLOS CNPJs (7 COLUNAS) -->
-            <!-- fieldset: um plano fechado desativa todos os campos de uma vez -->
-            <fieldset id="camposEntrada" class="lg:col-span-7 space-y-6 print-hide min-w-0">
-
-                <!-- SEÇÃO 1: VÍNCULO CLT & PREVIDÊNCIA FECHADA -->
-                <div class="glass-card rounded-2xl p-4 sm:p-6 space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-                        <div class="flex items-center gap-3">
-                            <div class="p-1.5 rounded-lg text-blue-400">
-                                <i data-lucide="briefcase" class="w-5 h-5"></i>
-                            </div>
-                            <div>
-                                <h3 class="text-base font-bold text-white">1. Renda CLT & Previdência em Folha</h3>
-                                <p class="text-xs text-slate-400">Dados salariais tributáveis e contribuições já descontadas no contracheque</p>
-                            </div>
-                        </div>
-
-                        <!-- Toggle CLT Ativo -->
-                        <label class="inline-flex items-center cursor-pointer select-none">
-                            <input type="checkbox" id="toggleCLT" checked onchange="recalculateAll()" class="sr-only peer">
-                            <div class="relative w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
-                            <span class="ms-2.5 text-xs font-medium text-slate-300">Possui CLT</span>
-                        </label>
-                    </div>
-
-                    <div id="cltInputsContainer" class="space-y-5 transition-opacity duration-200">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <!-- Salário Nominal -->
-                            <div>
-                                <label class="block text-xs font-medium text-slate-300 mb-1.5">
-                                    Salário Nominal Mensal Bruto (R$)
-                                </label>
-                                <div class="relative">
-                                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 font-mono text-sm">R$</span>
-                                    <input type="number" id="cltSalarioMensal" step="0.01" min="0" value="10000.00" oninput="recalculateAll()"
-                                        class="input-field w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-mono text-white">
-                                </div>
-                            </div>
-
-                            <!-- Meses Trabalhados no Ano -->
-                            <div>
-                                <label class="block text-xs font-medium text-slate-300 mb-1.5">
-                                    Meses de Salário no Ano (Sem 13º)
-                                </label>
-                                <div class="relative">
-                                    <input type="number" id="cltMesesAno" step="1" min="1" max="12" value="12" oninput="recalculateAll()"
-                                        class="input-field w-full px-3.5 py-2.5 rounded-xl text-sm font-mono text-white">
-                                    <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 text-xs">meses</span>
-                                </div>
-                                <p class="text-[11px] text-slate-500 mt-1">13º tem tributação exclusiva e não entra na base</p>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <!-- Contribuição Básica Mensal (Fundo de Pensão) -->
-                            <div>
-                                <label class="block text-xs font-medium text-slate-300 mb-1.5">
-                                    Contribuição Básica PGBL / Mês (R$)
-                                </label>
-                                <div class="relative">
-                                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 font-mono text-sm">R$</span>
-                                    <input type="number" id="cltContribuicaoBasicaMensal" step="0.01" min="0" value="0.00" oninput="recalculateAll()"
-                                        class="input-field w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-mono text-white">
-                                </div>
-                                <p class="text-[11px] text-slate-500 mt-1">Previdência da empresa descontada em folha</p>
-                            </div>
-
-                            <!-- Qtd de Meses da Contribuição Básica -->
-                            <div>
-                                <label class="block text-xs font-medium text-slate-300 mb-1.5">
-                                    Meses de Contribuição Básica no Ano
-                                </label>
-                                <div class="relative">
-                                    <input type="number" id="cltMesesBasica" step="1" min="0" max="12" value="12" oninput="recalculateAll()"
-                                        class="input-field w-full px-3.5 py-2.5 rounded-xl text-sm font-mono text-white">
-                                    <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 text-xs">meses</span>
-                                </div>
-                                <p class="text-[11px] text-slate-500 mt-1">Total Básica Anual: <strong id="labelTotalBasicaAnual" class="text-slate-300 font-mono"></strong></p>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <!-- Fora do bloco CLT: aportes e INSS valem também para quem só tem pró-labore -->
-                    <div class="space-y-5">
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-800/60">
-                            <!-- Outros Rendimentos Tributáveis CLT -->
-                            <div id="cltOutrosContainer" class="transition-opacity duration-200">
-                                <label class="block text-xs font-medium text-slate-300 mb-1.5">
-                                    Outros Rend. Tributáveis (Ano)
-                                </label>
-                                <div class="relative">
-                                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 font-mono text-xs">R$</span>
-                                    <input type="number" id="cltOutrosTributaveis" step="100" min="0" value="0.00" oninput="recalculateAll()"
-                                        class="input-field w-full pl-8 pr-2 py-2 rounded-xl text-sm font-mono text-white">
-                                </div>
-                                <p class="text-[10px] text-slate-500 mt-1">Ex: Férias/Horas extras (Não incluir PLR)</p>
-                            </div>
-
-                            <!-- Contribuições Voluntárias/Esporádicas já efetuadas -->
-                            <div>
-                                <label class="block text-xs font-medium text-slate-300 mb-1.5">
-                                    Aportes Voluntários Já Feitos
-                                </label>
-                                <div class="relative">
-                                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 font-mono text-xs">R$</span>
-                                    <input type="number" id="pgblVoluntariaJaFeita" step="100" min="0" value="0.00" oninput="recalculateAll()"
-                                        class="input-field w-full pl-8 pr-2 py-2 rounded-xl text-sm font-mono text-white">
-                                </div>
-                                <p class="text-[10px] text-slate-500 mt-1">Aportes avulsos já realizados em <span data-ano="0"></span></p>
-                            </div>
-
-                            <!-- Meses Restantes para Diluição da Proposta -->
-                            <div class="so-planejar">
-                                <label class="block text-xs font-medium text-amber-300 mb-1.5">
-                                    Meses Restantes p/ Aporte
-                                </label>
-                                <select id="mesesRestantesAporte" onchange="recalculateAll()"
-                                    class="input-field w-full px-3 py-2 rounded-xl text-sm font-mono text-amber-300 bg-slate-900">
-                                    <!-- Preenchido via JS -->
-                                </select>
-                                <p class="text-[10px] text-slate-500 mt-1">O aporte é dividido entre estes meses</p>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <!-- INSS: calculado até o usuário informar o valor do informe -->
-                            <div class="sm:col-span-2">
-                                <label for="inssAnual" class="block text-xs font-medium text-slate-300 mb-1.5">INSS no ano</label>
-                                <div class="relative">
-                                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 font-mono text-xs">R$</span>
-                                    <input type="number" id="inssAnual" step="0.01" min="0" oninput="informarInss(this.value)"
-                                        class="input-field w-full pl-8 pr-2 py-2 rounded-xl text-sm font-mono text-white">
-                                </div>
-                                <p class="text-[10px] text-slate-500 mt-1">
-                                    <span id="inssOrigem"></span>
-                                    <button type="button" id="btnInssCalculado" hidden onclick="usarInssCalculado()" class="text-emerald-400 underline cursor-pointer">Voltar ao calculado</button>
-                                </p>
-                            </div>
-
-                            <div class="so-declarar">
-                                <label for="impostoRetido" class="block text-xs font-medium text-amber-300 mb-1.5">Imposto já retido (R$)</label>
-                                <input type="number" id="impostoRetido" step="0.01" min="0" value="0.00" oninput="recalculateAll()"
-                                    class="input-field w-full px-3 py-2 rounded-xl text-sm font-mono text-white">
-                                <p class="text-[10px] text-slate-500 mt-1">Some os informes de todas as fontes, sem o 13º</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- SEÇÃO 2: MÚLTIPLAS RENDAS PJ (SIMPLES NACIONAL / LUCRO PRESUMIDO) -->
-                <div class="glass-card rounded-2xl p-4 sm:p-6 space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-                        <div class="flex items-center gap-3">
-                            <div class="p-1.5 rounded-lg text-indigo-400">
-                                <i data-lucide="building-2" class="w-5 h-5"></i>
-                            </div>
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <h3 class="text-base font-bold text-white">2. Atividades Paralelas PJ (Múltiplos CNPJs)</h3>
-                                    <span id="badgeCountPJ" class="px-2 py-0.5 text-xs font-mono font-semibold rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">0 CNPJs</span>
-                                </div>
-                                <p class="text-xs text-slate-400">Adicione suas empresas do Simples Nacional e separe Pró-Labore (Tributável) de Lucros (Isento)</p>
-                            </div>
-                        </div>
-
-                        <button onclick="addNewPJ()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-900/30 transition-all cursor-pointer shrink-0">
-                            <i data-lucide="plus" class="w-4 h-4"></i>
-                            <span>Adicionar CNPJ</span>
-                        </button>
-                    </div>
-
-                    <!-- Lista Dinâmica de CNPJs -->
-                    <div id="pjListContainer" class="space-y-4">
-                        <!-- Preenchido via JS -->
-                    </div>
-
-                    <!-- Resumo Consolidado das PJs -->
-                    <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                            <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Pró-Labore Anual Total (Tributável)</span>
-                            <span id="resumoPJProLaboreAnual" class="text-base font-bold font-mono text-indigo-300">R$ 0,00</span>
-                            <span class="text-[11px] text-emerald-400 block mt-0.5">Compõe o teto do PGBL</span>
-                        </div>
-                        <div>
-                            <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Aumento no Teto PGBL pelas PJs</span>
-                            <span id="resumoPJAumentoTeto" class="text-base font-bold font-mono text-purple-300">+ R$ 0,00</span>
-                            <span class="text-[11px] text-slate-400 block mt-0.5">Mais espaço para deduzir PGBL</span>
-                        </div>
-                        <div>
-                            <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Lucros Isentos Anuais (Dividendos)</span>
-                            <span id="resumoPJLucrosIsentos" class="text-base font-bold font-mono text-emerald-400">R$ 0,00</span>
-                            <span class="text-[11px] text-amber-300/90 block mt-0.5">Não compõe o teto do PGBL</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- SEÇÃO 3: OUTRAS DEDUÇÕES E DOAÇÕES (recolhida) -->
-                <details id="outrasDeducoes" ontoggle="mostrarDestinacao()" class="group glass-card rounded-2xl p-4 sm:p-6">
-                    <summary class="flex items-center gap-3 cursor-pointer select-none">
-                        <i data-lucide="heart-pulse" class="w-5 h-5 text-emerald-400 shrink-0"></i>
-                        <span>
-                            <span class="block text-base font-bold text-white">3. Outras deduções e doações</span>
-                            <span class="block text-xs text-slate-400">Opcional: abra se você teve algum destes gastos</span>
-                        </span>
-                        <span class="ml-auto text-slate-500 text-xs transition-transform group-open:rotate-180">▾</span>
-                    </summary>
-
-                    <div class="mt-5 space-y-6">
-                        <section class="space-y-3 pt-4 border-t border-slate-800">
-                            <h4 class="text-sm font-semibold text-white">Saúde</h4>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label for="saudePago" class="block text-xs font-medium text-slate-300 mb-1.5">Total pago no ano (R$)</label>
-                                    <input type="number" id="saudePago" step="0.01" min="0" value="0.00" oninput="recalculateAll()"
-                                        class="input-field w-full px-3 py-2 rounded-xl text-sm font-mono text-white">
-                                </div>
-                                <div>
-                                    <label for="saudeReembolsado" class="block text-xs font-medium text-slate-300 mb-1.5">Total reembolsado (R$)</label>
-                                    <input type="number" id="saudeReembolsado" step="0.01" min="0" value="0.00" oninput="recalculateAll()"
-                                        class="input-field w-full px-3 py-2 rounded-xl text-sm font-mono text-white">
-                                </div>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-relaxed">
-                                Some consultas, exames, internações, dentista e plano de saúde, seus e dos dependentes desta declaração. As despesas do parto de um filho comum podem ser deduzidas por qualquer um dos pais. <strong class="text-slate-300">Não entram</strong> remédios de farmácia nem vacinas, a não ser na conta do hospital.
-                            </p>
-                        </section>
-
-                        <section class="space-y-3 pt-4 border-t border-slate-800">
-                            <h4 class="text-sm font-semibold text-white">Educação</h4>
-                            <div class="sm:w-1/2 sm:pr-2">
-                                <label for="educacaoTitular" class="block text-xs font-medium text-slate-300 mb-1.5">Sua educação no ano (R$)</label>
-                                <input type="number" id="educacaoTitular" step="0.01" min="0" value="0.00" oninput="recalculateAll()"
-                                    class="input-field w-full px-3 py-2 rounded-xl text-sm font-mono text-white">
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-relaxed">
-                                Da creche à pós-graduação, até <span id="limiteEducacao"></span> por pessoa. <strong class="text-slate-300">Não entram</strong> idiomas, material, uniforme nem cursos livres.
-                            </p>
-                        </section>
-
-                        <section class="space-y-3 pt-4 border-t border-slate-800">
-                            <div class="flex items-center justify-between gap-3">
-                                <h4 class="text-sm font-semibold text-white">Dependentes</h4>
-                                <button type="button" onclick="addDependente()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
-                                    <i data-lucide="plus" class="w-4 h-4"></i>
-                                    <span>Adicionar dependente</span>
-                                </button>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-relaxed">
-                                Quem nasceu durante o ano conta pelo valor inteiro. A renda tributável do dependente soma à sua. Cada dependente só pode estar em uma declaração.
-                            </p>
-                            <div id="dependentesLista" class="space-y-3"></div>
-                        </section>
-
-                        <section class="space-y-3 pt-4 border-t border-slate-800">
-                            <h4 class="text-sm font-semibold text-white">Doações incentivadas</h4>
-                            <div class="sm:w-1/2 sm:pr-2">
-                                <label for="doacoesFeitas" class="block text-xs font-medium text-slate-300 mb-1.5">Já doado durante o ano (R$)</label>
-                                <input type="number" id="doacoesFeitas" step="0.01" min="0" value="0.00" oninput="recalculateAll()"
-                                    class="input-field w-full px-3 py-2 rounded-xl text-sm font-mono text-white">
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-relaxed">
-                                Só doações a fundos da criança e do adolescente, fundos da pessoa idosa e projetos aprovados de cultura e audiovisual. Doações diretas a ONGs, igrejas ou pessoas <strong class="text-slate-300">não entram</strong>.
-                            </p>
-                        </section>
-                    </div>
-                </details>
-
-            </fieldset>
-
-            <!-- COLUNA DIREITA: SIMULADOR DETALHADO, REGRAS E DIAGNÓSTICO (5 COLUNAS) -->
-            <div class="lg:col-span-5 space-y-6">
-
-                <!-- MEMÓRIA DE CÁLCULO -->
-                <div class="glass-card rounded-2xl p-4 sm:p-6 border-t-4 border-t-emerald-500 space-y-5">
-                    <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-4">
-                        <div>
-                            <span class="text-[11px] font-semibold uppercase tracking-widest text-emerald-400 block">Demonstrativo Consolidado IRPF</span>
-                            <h3 class="text-lg font-bold text-white">Memória de Cálculo PGBL (Limite 12%)</h3>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 font-mono text-xs border border-slate-700">
-                            Ano-Calendário <span data-ano="0"></span>
-                        </span>
-                    </div>
-
-                    <!-- Linhas exatas do relatório -->
-                    <div class="space-y-3 text-sm">
-                        <div class="flex justify-between items-center gap-3 py-1.5 border-b border-slate-800/60">
-                            <span class="text-slate-400">Salário CLT Bruto Anual:</span>
-                            <span id="memSalarioCLT" class="font-mono font-medium text-slate-200"></span>
-                        </div>
-                        <div class="flex justify-between items-center gap-3 py-1.5 border-b border-slate-800/60">
-                            <span class="text-slate-400">Pró-Labore Bruto Anual (CNPJs):</span>
-                            <span id="memProLaborePJ" class="font-mono font-medium text-indigo-300"></span>
-                        </div>
-                        <div id="memDependentesRow" hidden class="py-1.5 border-b border-slate-800/60">
-                            <div class="flex justify-between items-center gap-3">
-                                <span class="text-slate-400">Renda dos dependentes:</span>
-                                <span id="memDependentes" class="font-mono font-medium text-slate-200"></span>
-                            </div>
-                        </div>
-                        <div id="memRendaRow" class="flex justify-between items-center gap-3 py-2 px-3 rounded-lg bg-slate-900/90 border border-slate-800">
-                            <span class="font-semibold text-white">(=) Renda Bruta Tributável Anual:</span>
-                            <span id="memRendaBrutaTotal" class="font-mono font-bold text-white text-base"></span>
-                        </div>
-
-                        <div id="memLimiteRow" class="flex justify-between items-center gap-3 py-2 px-3 rounded-lg bg-purple-950/30 border border-purple-500/30">
-                            <div>
-                                <span class="font-semibold text-purple-200 block">Limite 12% Ano (Abatimento IRPF):</span>
-                                <span class="text-[11px] text-purple-300/70">12% sobre a Renda Bruta Tributável</span>
-                            </div>
-                            <span id="memLimite12" class="font-mono font-bold text-purple-300 text-base"></span>
-                        </div>
-
-                        <div class="flex justify-between items-center gap-3 py-1.5 border-b border-slate-800/60">
-                            <span class="text-slate-400">(-) Contribuições Básicas Efetuadas:</span>
-                            <span id="memBasicaEfetuada" class="font-mono text-slate-300"></span>
-                        </div>
-                        <div class="flex justify-between items-center gap-3 py-1.5 border-b border-slate-800/60">
-                            <span class="text-slate-400">(-) Contrib. Voluntária/Esporádica Efetuada:</span>
-                            <span id="memVoluntariaEfetuada" class="font-mono text-slate-300"></span>
-                        </div>
-
-                        <!-- Destaque Aporte a Efetuar -->
-                        <div id="boxAporte" class="so-planejar p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
-                            <div class="flex justify-between items-center gap-3">
-                                <span class="font-bold text-amber-300">(=) Contribuições a serem efetuadas:</span>
-                                <span id="memFaltaAportar" class="font-mono font-bold text-lg text-amber-400"></span>
-                            </div>
-                            <div class="flex justify-between items-center gap-3 text-xs text-amber-200/80 pt-1 border-t border-amber-500/20">
-                                <span id="memTextoParcela"></span>
-                                <span class="font-mono font-semibold"><span id="memValorParcela"></span> (<span id="memPercSalario"></span> da renda)</span>
-                            </div>
-                        </div>
-
-                        <!-- Destaque Economia de Imposto de Renda -->
-                        <div id="boxEconomia" class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-2.5">
-                            <div class="flex justify-between items-center gap-3">
-                                <div>
-                                    <span class="font-bold text-emerald-300 block">Economia total de IR:</span>
-                                    <span class="text-[11px] text-emerald-200/70">Em relação à declaração simplificada</span>
-                                </div>
-                                <span id="memEconomiaTotal" class="font-mono font-extrabold text-xl text-emerald-400"></span>
-                            </div>
-                            <div class="so-planejar grid grid-cols-2 gap-2 pt-2 border-t border-emerald-500/20 text-xs">
-                                <div class="bg-slate-950/50 p-2 rounded-lg">
-                                    <span class="text-slate-400 block text-[10px]">Já garantido, sem novo aporte:</span>
-                                    <span id="memEcoJaGarantida" class="font-mono font-semibold text-slate-200"></span>
-                                </div>
-                                <div class="bg-emerald-950/60 p-2 rounded-lg border border-emerald-500/20">
-                                    <span class="text-emerald-300 block text-[10px]">Ganho Extra c/ Novo Aporte:</span>
-                                    <span id="memEcoIncremental" class="font-mono font-bold text-emerald-300"></span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- DESTINAÇÃO: aparece com o bloco de doações aberto ou com doação informada -->
-                <div id="cardDestinacao" hidden class="glass-card rounded-2xl p-4 sm:p-6 space-y-3">
-                    <h3 class="text-sm font-bold text-white">Destinação do imposto</h3>
-                    <p class="text-xs text-slate-400 leading-relaxed">Você escolhe para onde vai uma parte do imposto que já pagaria. Não é economia: o valor doado é abatido do imposto.</p>
-                    <div id="destinacaoLinhas" class="space-y-2 text-xs"></div>
-                    <p id="destinacaoAviso" role="status" hidden class="text-xs text-amber-300"></p>
-                </div>
-
-                <!-- COMPARADOR DECLARAÇÃO COMPLETA VS SIMPLIFICADA + LIQUIDEZ PJ -->
-                <div class="glass-card rounded-2xl p-4 sm:p-6 space-y-4">
-                    <div class="flex items-center gap-2.5 border-b border-slate-800 pb-3">
-                        <i data-lucide="scale" class="w-5 h-5 text-emerald-400"></i>
-                        <h3 class="text-sm font-bold text-white">Declaração completa ou simplificada?</h3>
-                    </div>
-
-                    <p class="text-xs text-slate-400 leading-relaxed">
-                        As deduções, como o PGBL, só valem na <strong>declaração completa</strong>. O PGBL adia parte do imposto: o resgate é tributado.
-                    </p>
-
-                    <div class="space-y-3 pt-1">
-                        <div id="compDeducoes" class="space-y-3"></div>
-                        <div class="flex justify-between gap-3 text-xs font-semibold pt-1.5 border-t border-slate-800">
-                            <span class="text-white">Total de deduções:</span>
-                            <span id="compSomaDeducoes" class="font-mono text-emerald-400"></span>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2 pt-2 text-xs">
-                            <div id="compBoxCompleta" class="rounded-lg border p-3">
-                                <span class="text-slate-400 block">Imposto na completa</span>
-                                <span id="compCompleta" class="font-mono font-bold text-white"></span>
-                            </div>
-                            <div id="compBoxSimplificada" class="rounded-lg border p-3">
-                                <span class="text-slate-400 block">Imposto na simplificada</span>
-                                <span id="compSimplificada" class="font-mono font-bold text-white"></span>
-                            </div>
-                        </div>
-                        <p id="compStatusBadge" class="text-xs font-semibold text-emerald-400"></p>
-                    </div>
-
-                    <!-- Card Insights de Caixa com Lucro Isento PJ -->
-                    <div id="insightLiquidezPJ" class="so-planejar p-3.5 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-xs space-y-1.5">
-                        <div class="flex items-center gap-2 text-indigo-300 font-semibold">
-                            <i data-lucide="sparkles" class="w-4 h-4"></i>
-                            <span>Estratégia de Caixa (CLT + Simples Nacional)</span>
-                        </div>
-                        <p id="insightLiquidezTexto" class="text-slate-300 leading-relaxed"></p>
-                    </div>
-                </div>
-
+                <p>Ano-calendário <span data-ano></span><br><span id="printData"></span></p>
             </div>
         </div>
 
-        <!-- SEÇÃO 3: CRONOGRAMA MENSAL -->
-        <section class="so-planejar glass-card rounded-2xl p-4 sm:p-6 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
-                <div class="flex items-center gap-3">
-                    <div class="p-1.5 rounded-lg text-emerald-400">
-                        <i data-lucide="calendar-range" class="w-5 h-5"></i>
-                    </div>
+        <div class="topo so-rapido print-hide">
+            <h1>Pague menos imposto</h1>
+            <div class="acoes">
+                <button type="button" class="botao" onclick="window.print()"><svg class="icone" aria-hidden="true"><use href="#i-arquivo"/></svg>PDF</button>
+                <button type="button" id="btnSalvarComoPlano" class="botao botao-principal so-largo" hidden>Salvar como plano</button>
+            </div>
+        </div>
+
+        <section id="areaPlanos" class="print-hide" aria-label="Planos" hidden>
+            <div id="barraPlano" class="topo" hidden>
+                <div class="plano-nome">
+                    <button type="button" id="btnVoltarPlanos" class="botao botao-texto plano-voltar" aria-label="Voltar aos planos"><svg class="icone" aria-hidden="true"><use href="#i-volta"/></svg></button>
+                    <span id="planoAvatar" class="avatar" aria-hidden="true"></span>
                     <div>
-                        <h3 class="text-base font-bold text-white">Cronograma Mensal de Contribuições (<span data-ano="0"></span>)</h3>
-                        <p class="text-xs text-slate-400">Simulação mês a mês da renda, das contribuições e do aporte proposto</p>
+                        <h1 id="planoTitulo"></h1>
+                        <p id="planoEstado" class="estado" role="status"></p>
                     </div>
                 </div>
-
-                <div class="hidden sm:flex items-center gap-3 text-xs print-hide">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800 text-slate-300">
-                        <span class="w-2 h-2 rounded-full bg-slate-400"></span> Meses Realizados
-                    </span>
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                        <span class="w-2 h-2 rounded-full bg-amber-400"></span> Meses c/ Aporte Proposto
-                    </span>
+                <div class="acoes">
+                    <div class="segmentos so-aberto" role="group" aria-label="O que fazer neste plano">
+                        <button type="button" id="btnPlanejar" class="botao">Planejar</button>
+                        <button type="button" id="btnDeclarar" class="botao">Declarar</button>
+                    </div>
+                    <button type="button" id="btnFecharPlano" class="botao">Fechar plano</button>
+                    <button type="button" id="btnSalvarPlano" class="botao botao-principal so-aberto so-largo">Salvar</button>
+                    <button type="button" id="btnReabrirPlano" class="botao">Reabrir</button>
+                    <button type="button" class="botao" onclick="window.print()"><svg class="icone" aria-hidden="true"><use href="#i-arquivo"/></svg>PDF</button>
+                    <button type="button" id="btnAnoSeguinte" class="botao"></button>
+                    <button type="button" id="btnExcluirPlano" class="botao botao-perigo">Excluir</button>
                 </div>
             </div>
 
-            <p class="text-[11px] text-slate-500 sm:hidden">Deslize a tabela para o lado para ver todas as colunas.</p>
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[680px] text-left border-collapse">
+            <div id="topoLista" class="topo" hidden>
+                <h1>Planos</h1>
+                <button type="button" id="btnNovoPlano" class="botao botao-principal"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Novo plano</button>
+            </div>
+            <p id="planoMensagem" role="status" hidden></p>
+            <div id="avisoRepetidas" class="aviso" role="status" hidden></div>
+            <div id="listaPlanos" hidden>
+                <div id="listaTitulares"></div>
+            </div>
+        </section>
+
+        <p id="avisoRegras" class="aviso" role="status" hidden></p>
+        <p id="avisoPgbl" class="aviso" role="status" hidden></p>
+        <p id="avisoLucros" class="aviso" role="status" hidden></p>
+
+        <section class="kpis" aria-label="Resultado">
+            <div class="kpi kpi-rosa so-planejar">
+                <div class="kpi-titulo">Você economiza<svg class="icone" aria-hidden="true"><use href="#i-trend"/></svg></div>
+                <div id="kpiEconomiaTotal" class="kpi-valor valor"></div>
+                <div class="kpi-pe"><strong><svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg><span data-modelo></span></strong><span id="kpiEconomiaExtra"></span></div>
+            </div>
+            <div class="kpi kpi-amarelo so-planejar">
+                <div class="kpi-titulo">Aporte em PGBL<svg class="icone" aria-hidden="true"><use href="#i-alvo"/></svg></div>
+                <div id="kpiAporteFaltante" class="kpi-valor valor"></div>
+                <div id="kpiMedidor" class="medidor" role="img"><div></div></div>
+                <div id="kpiParcelaMensal"></div>
+            </div>
+            <div class="kpi kpi-rosa so-declarar">
+                <div class="kpi-titulo"><span id="kpiAcertoRotulo"></span><svg class="icone" aria-hidden="true"><use href="#i-trend"/></svg></div>
+                <div id="kpiAcerto" class="kpi-valor valor"></div>
+                <div class="kpi-pe"><strong><svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg><span data-modelo></span></strong></div>
+            </div>
+            <div class="kpi kpi-amarelo so-declarar">
+                <div class="kpi-titulo">Imposto do ano<svg class="icone" aria-hidden="true"><use href="#i-recibo"/></svg></div>
+                <div id="kpiImposto" class="kpi-valor valor"></div>
+                <div id="kpiRetido"></div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-titulo"><span id="kpiDoarRotulo"></span><svg class="icone" aria-hidden="true"><use href="#i-presente"/></svg></div>
+                <div id="kpiDoar" class="kpi-valor valor"></div>
+                <div id="kpiDoarNota"></div>
+            </div>
+        </section>
+
+        <section class="print-only cartao">
+            <h2>Premissas da simulação</h2>
+            <div id="printPremissasGrid"></div>
+        </section>
+
+        <div id="mainGrid" class="meio">
+            <div class="coluna">
+
+                <!-- fieldset: um plano fechado desativa todos os campos de uma vez -->
+                <fieldset id="camposEntrada" class="print-hide contents">
+                <section id="cardEntradas" class="cartao entradas" aria-labelledby="tituloEntradas">
+                    <div class="entradas-topo">
+                        <h2 id="tituloEntradas">Seu ano</h2>
+                        <button type="button" id="btnRestaurar" class="botao botao-texto so-rapido" onclick="limparOuRestaurar()"></button>
+                    </div>
+
+                    <details id="grupoSalario" name="seu-ano" class="grupo" style="--cor: var(--salario)" open>
+                        <summary>
+                            <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-mala"/></svg></span>
+                            <span>Salário</span><span id="resSalario" class="grupo-valor valor"></span>
+                            <svg class="icone grupo-seta" aria-hidden="true"><use href="#i-seta"/></svg>
+                        </summary>
+                        <div class="grupo-corpo">
+                            <label class="chave"><input type="checkbox" role="switch" id="toggleCLT" checked onchange="recalculateAll()">Tenho salário CLT</label>
+                            <div id="cltInputsContainer" class="campos">
+                                <div class="campo"><label for="cltSalarioMensal">Bruto por mês</label><input type="text" id="cltSalarioMensal" data-dinheiro oninput="recalculateAll()"></div>
+                                <div class="campo"><label for="cltMesesAno">Meses, sem o 13º</label><input type="text" id="cltMesesAno" data-meses oninput="recalculateAll()"></div>
+                                <div class="campo"><label for="cltOutrosTributaveis">Outros no ano</label><input type="text" id="cltOutrosTributaveis" data-dinheiro oninput="recalculateAll()"><span class="nota">Férias e extras, sem PLR</span></div>
+                            </div>
+                            <div class="linha-inss">
+                                <div class="campo"><label for="inssAnual">INSS no ano</label><input type="text" id="inssAnual" data-dinheiro oninput="informarInss(this.value)"></div>
+                                <div><span id="inssOrigem" class="nota"></span><button type="button" id="btnInssCalculado" class="botao botao-texto so-aberto" hidden onclick="usarInssCalculado()">Usar o calculado</button></div>
+                            </div>
+                        </div>
+                    </details>
+
+                    <details id="grupoEmpresas" name="seu-ano" class="grupo" style="--cor: var(--empresas)">
+                        <summary>
+                            <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-predio"/></svg></span>
+                            <span>Empresas</span><span id="resEmpresas" class="grupo-valor valor"></span>
+                            <svg class="icone grupo-seta" aria-hidden="true"><use href="#i-seta"/></svg>
+                        </summary>
+                        <div class="grupo-corpo">
+                            <div id="pjListContainer" class="lista-itens"></div>
+                            <button type="button" class="botao so-aberto" onclick="addNewPJ()"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Empresa</button>
+                            <dl id="resumoPJ" class="campos resumo">
+                                <div><dt>Pró-labore, tributável</dt><dd id="resumoPJProLaboreAnual" class="valor" style="color: var(--empresas)"></dd></div>
+                                <div><dt>Limite extra no PGBL</dt><dd id="resumoPJAumentoTeto" class="valor" style="color: var(--pgbl)"></dd></div>
+                                <div><dt>Lucros, isentos</dt><dd id="resumoPJLucrosIsentos" class="valor" style="color: var(--doacoes)"></dd></div>
+                            </dl>
+                            <details class="ajuda">
+                                <summary>Por que o lucro não aumenta o PGBL?</summary>
+                                <p>O limite do PGBL é 12% da renda <strong>tributável</strong>. No Simples Nacional, o lucro distribuído é isento e fica fora dessa conta, mas pode pagar o aporte. O custo líquido é quanto você paga a mais por ter o pró-labore, sem o que a empresa recolhe.</p>
+                            </details>
+                        </div>
+                    </details>
+
+                    <details id="grupoPgbl" name="seu-ano" class="grupo" style="--cor: var(--pgbl)">
+                        <summary>
+                            <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg></span>
+                            <span>PGBL</span><span id="resPgbl" class="grupo-valor valor"></span>
+                            <svg class="icone grupo-seta" aria-hidden="true"><use href="#i-seta"/></svg>
+                        </summary>
+                        <div class="grupo-corpo">
+                            <div class="campos campos-largos">
+                                <div id="cltPgblContainer" class="contents">
+                                    <div class="campo"><label for="cltContribuicaoBasicaMensal">Em folha por mês</label><input type="text" id="cltContribuicaoBasicaMensal" data-dinheiro oninput="recalculateAll()"><span class="nota">No ano: <span id="labelTotalBasicaAnual"></span></span></div>
+                                    <div class="campo"><label for="cltMesesBasica">Meses em folha</label><input type="text" id="cltMesesBasica" data-meses oninput="recalculateAll()"></div>
+                                </div>
+                                <div class="campo"><label for="pgblVoluntariaJaFeita">Aportes avulsos já feitos</label><input type="text" id="pgblVoluntariaJaFeita" data-dinheiro oninput="recalculateAll()"></div>
+                                <div class="campo so-planejar"><label for="mesesRestantesAporte">Dividir o aporte em</label><select id="mesesRestantesAporte" onchange="recalculateAll()"></select></div>
+                            </div>
+                            <p class="nota">O PGBL adia parte do imposto: o resgate é tributado.</p>
+                        </div>
+                    </details>
+
+                    <details id="grupoSaude" name="seu-ano" class="grupo" style="--cor: var(--saude)">
+                        <summary>
+                            <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-coracao"/></svg></span>
+                            <span>Saúde</span><span id="resSaude" class="grupo-valor valor"></span>
+                            <svg class="icone grupo-seta" aria-hidden="true"><use href="#i-seta"/></svg>
+                        </summary>
+                        <div class="grupo-corpo">
+                            <div class="campos">
+                                <div class="campo"><label for="saudePago">Total pago</label><input type="text" id="saudePago" data-dinheiro oninput="recalculateAll()"></div>
+                                <div class="campo"><label for="saudeReembolsado">Total reembolsado</label><input type="text" id="saudeReembolsado" data-dinheiro oninput="recalculateAll()"></div>
+                            </div>
+                            <details class="ajuda">
+                                <summary>O que entra?</summary>
+                                <p>Consultas, exames, internações, dentista e plano de saúde, seus e dos dependentes desta declaração. O parto de um filho comum pode ser deduzido por qualquer um dos pais. <strong>Não entram</strong> remédios de farmácia nem vacinas, a não ser na conta do hospital.</p>
+                            </details>
+                        </div>
+                    </details>
+
+                    <details id="grupoFamilia" name="seu-ano" class="grupo" style="--cor: var(--familia)">
+                        <summary>
+                            <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-gente"/></svg></span>
+                            <span>Família e educação</span><span id="resFamilia" class="grupo-valor valor"></span>
+                            <svg class="icone grupo-seta" aria-hidden="true"><use href="#i-seta"/></svg>
+                        </summary>
+                        <div class="grupo-corpo">
+                            <div class="campos">
+                                <div class="campo"><label for="educacaoTitular">Sua educação no ano</label><input type="text" id="educacaoTitular" data-dinheiro oninput="recalculateAll()"><span class="nota">Até <span id="limiteEducacao"></span> por pessoa</span></div>
+                            </div>
+                            <div id="dependentesLista" class="lista-itens"></div>
+                            <button type="button" class="botao so-aberto" onclick="addDependente()"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Dependente</button>
+                            <details class="ajuda">
+                                <summary>O que entra?</summary>
+                                <p>Da creche à pós-graduação. <strong>Não entram</strong> idiomas, material, uniforme nem cursos livres. Quem nasceu durante o ano conta pelo valor inteiro. A renda do dependente soma à sua, e cada um só pode estar em uma declaração. O efeito mostrado não conta os gastos de saúde dele.</p>
+                            </details>
+                        </div>
+                    </details>
+
+                    <details id="grupoDoacoes" name="seu-ano" class="grupo" style="--cor: var(--doacoes)">
+                        <summary>
+                            <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-presente"/></svg></span>
+                            <span>Doações</span><span id="resDoacoes" class="grupo-valor valor"></span>
+                            <svg class="icone grupo-seta" aria-hidden="true"><use href="#i-seta"/></svg>
+                        </summary>
+                        <div class="grupo-corpo">
+                            <div class="campos">
+                                <div class="campo"><label for="doacoesFeitas">Já doado durante o ano</label><input type="text" id="doacoesFeitas" data-dinheiro oninput="recalculateAll()"></div>
+                            </div>
+                            <details class="ajuda">
+                                <summary>O que entra?</summary>
+                                <p>Só doações a fundos da criança e do adolescente, fundos da pessoa idosa e projetos aprovados de cultura e audiovisual. Doações diretas a ONGs, igrejas ou pessoas <strong>não entram</strong>.</p>
+                            </details>
+                        </div>
+                    </details>
+
+                    <details id="grupoRetido" name="seu-ano" class="grupo so-declarar" style="--cor: var(--retido)">
+                        <summary>
+                            <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-recibo"/></svg></span>
+                            <span>Imposto retido</span><span id="resRetido" class="grupo-valor valor"></span>
+                            <svg class="icone grupo-seta" aria-hidden="true"><use href="#i-seta"/></svg>
+                        </summary>
+                        <div class="grupo-corpo">
+                            <div class="campos">
+                                <div class="campo"><label for="impostoRetido">Imposto já retido</label><input type="text" id="impostoRetido" data-dinheiro oninput="recalculateAll()"></div>
+                            </div>
+                            <p class="nota">Some os informes de todas as fontes, sem o 13º.</p>
+                        </div>
+                    </details>
+                </section>
+                </fieldset>
+
+                <section id="cardDemonstrativo" class="cartao" aria-labelledby="tituloDemonstrativo">
+                    <div class="cartao-topo">
+                        <svg class="icone" aria-hidden="true" style="color: #ff7ad1"><use href="#i-recibo"/></svg>
+                        <h2 id="tituloDemonstrativo">Demonstrativo consolidado IRPF</h2>
+                        <span class="nota print-hide">Ano-calendário <span data-ano></span></span>
+                    </div>
+                    <dl class="conta">
+                        <div><dt>Salário CLT no ano</dt><dd id="memSalarioCLT" class="valor"></dd></div>
+                        <div data-sinal="+"><dt>Pró-labore das empresas</dt><dd id="memProLaborePJ" class="valor"></dd></div>
+                        <div data-sinal="+" id="memDependentesRow" hidden><dt>Renda dos dependentes</dt><dd id="memDependentes" class="valor"></dd></div>
+                        <div class="conta-total"><dt>Renda bruta tributável</dt><dd id="memRendaBrutaTotal" class="valor"></dd></div>
+                        <div class="conta-total"><dt>Limite do PGBL<small>12% da renda bruta tributável</small></dt><dd id="memLimite12" class="valor" style="--cor: var(--pgbl); color: var(--cor)"></dd></div>
+                        <div data-sinal="−"><dt>Contribuições em folha</dt><dd id="memBasicaEfetuada" class="valor"></dd></div>
+                        <div data-sinal="−"><dt>Aportes avulsos já feitos</dt><dd id="memVoluntariaEfetuada" class="valor"></dd></div>
+                    </dl>
+                    <dl id="boxAporte" class="bloco bloco-amarelo so-planejar">
+                        <div><dt>Contribuições a efetuar<small>até 31/12</small></dt><dd id="memFaltaAportar" class="valor"></dd></div>
+                        <div><dt id="memTextoParcela"></dt><dd id="memValorParcela" class="valor"></dd></div>
+                    </dl>
+                    <dl id="boxEconomia" class="bloco bloco-rosa">
+                        <div><dt>Economia total de IR<small>em relação à simplificada</small></dt><dd id="memEconomiaTotal" class="valor"></dd></div>
+                        <div class="so-planejar"><dt>Já garantido, sem novo aporte</dt><dd id="memEcoJaGarantida" class="valor"></dd></div>
+                        <div class="so-planejar"><dt>Ganho extra com o aporte</dt><dd id="memEcoIncremental" class="valor"></dd></div>
+                    </dl>
+                </section>
+            </div>
+
+            <div class="coluna">
+                <section id="cardImposto" class="cartao" aria-labelledby="tituloImposto">
+                    <div class="cartao-topo">
+                        <svg class="icone" aria-hidden="true" style="color: #ff7ad1"><use href="#i-balanca"/></svg>
+                        <h2 id="tituloImposto">Imposto do ano</h2>
+                    </div>
+                    <div class="modelos">
+                        <div id="compBoxCompleta" class="modelo">Completa<svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg><strong id="compCompleta" class="valor"></strong></div>
+                        <div id="compBoxSimplificada" class="modelo">Simplificada<svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg><strong id="compSimplificada" class="valor"></strong></div>
+                    </div>
+                    <p id="compStatusBadge" class="frase"></p>
+                    <div class="deducoes">
+                        <div class="deducoes-topo"><h3>Deduções</h3><strong id="compSomaDeducoes" class="valor"></strong></div>
+                        <div id="compBarra" class="pilha" aria-hidden="true"></div>
+                        <dl id="compDeducoes" class="valores"></dl>
+                    </div>
+                </section>
+
+                <section id="cardGrafico" class="cartao so-planejar print-hide" aria-labelledby="tituloGrafico">
+                    <div class="cartao-topo">
+                        <svg class="icone" aria-hidden="true" style="color: var(--amarelo)"><use href="#i-agenda"/></svg>
+                        <h2 id="tituloGrafico">PGBL por mês</h2>
+                        <a href="#cardCronograma">Ver mês a mês</a>
+                    </div>
+                    <div id="graficoMeses" class="grafico" aria-hidden="true"></div>
+                    <div class="legenda">
+                        <span><span class="ponto" style="--cor: var(--g-pgbl)"></span>Em folha</span>
+                        <span><span class="ponto" style="--cor: var(--g-aporte)"></span>A aportar</span>
+                    </div>
+                </section>
+
+                <section id="cardDestinacao" class="cartao" aria-labelledby="tituloDestinacao">
+                    <div class="cartao-topo">
+                        <svg class="icone" aria-hidden="true" style="color: var(--doacoes)"><use href="#i-presente"/></svg>
+                        <h2 id="tituloDestinacao">Destinação do imposto</h2>
+                    </div>
+                    <p class="frase">Você escolhe para onde vai parte do imposto que já pagaria. Não é economia.</p>
+                    <div id="destinacaoUso" class="uso" role="img"><div></div></div>
+                    <dl id="destinacaoLinhas" class="valores"></dl>
+                    <p id="destinacaoAviso" class="aviso" role="status" hidden></p>
+                    <details class="ajuda">
+                        <summary>Como funciona na declaração?</summary>
+                        <p>Na declaração valem só os fundos da criança e da pessoa idosa, até 3% do imposto em cada um, sem passar dos 6% no total. É preciso entregar e pagar no prazo.</p>
+                    </details>
+                </section>
+
+                <section id="insightLiquidezPJ" class="cartao cartao-realce so-planejar print-hide" aria-labelledby="tituloCaixa">
+                    <div class="cartao-topo">
+                        <svg class="icone" aria-hidden="true" style="color: var(--empresas)"><use href="#i-predio"/></svg>
+                        <h2 id="tituloCaixa">De onde tirar o aporte</h2>
+                    </div>
+                    <p id="insightLiquidezTexto" class="frase"></p>
+                </section>
+            </div>
+        </div>
+
+        <section id="cardCronograma" class="cartao so-planejar" aria-labelledby="tituloCronograma">
+            <div class="cartao-topo">
+                <svg class="icone" aria-hidden="true" style="color: var(--amarelo)"><use href="#i-agenda"/></svg>
+                <h2 id="tituloCronograma">Cronograma mensal de contribuições</h2>
+                <div class="legenda print-hide">
+                    <span><span class="ponto" style="--cor: #7d62b5"></span>Meses realizados</span>
+                    <span><span class="ponto" style="--cor: var(--amarelo)"></span>Meses com aporte proposto</span>
+                </div>
+            </div>
+            <p class="nota so-celular">Deslize para ver todas as colunas.</p>
+            <div class="rolagem" tabindex="0" role="region" aria-label="Tabela mensal">
+                <table>
                     <thead>
-                        <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 bg-slate-900/50">
-                            <th class="py-3 px-3 font-semibold">Mês/Ano</th>
-                            <th class="py-3 px-3 font-semibold text-right">Salário CLT (R$)</th>
-                            <th class="py-3 px-3 font-semibold text-right">Pró-Labore PJ (R$)</th>
-                            <th class="py-3 px-3 font-semibold text-right">Contrib. Básica (R$)</th>
-                            <th class="py-3 px-3 font-semibold text-right">Voluntária Efetuada</th>
-                            <th class="py-3 px-3 font-semibold text-right text-amber-300">Contrib. Voluntária Proposta</th>
-                            <th class="py-3 px-3 font-semibold text-right text-emerald-300">% Proposta s/ Renda</th>
+                        <tr>
+                            <th scope="col">Mês</th>
+                            <th scope="col" style="--cor: var(--salario)">Salário CLT</th>
+                            <th scope="col" style="--cor: var(--empresas)">Pró-labore</th>
+                            <th scope="col" style="--cor: var(--pgbl)">Em folha</th>
+                            <th scope="col" style="--cor: var(--pgbl)">Avulso feito</th>
+                            <th scope="col" style="--cor: var(--amarelo)">A aportar</th>
+                            <th scope="col" style="--cor: var(--doacoes)">% da renda</th>
                         </tr>
                     </thead>
-                    <tbody id="tabelaMensalBody" class="divide-y divide-slate-800/60 text-xs sm:text-sm font-mono">
-                        <!-- Preenchido via JS -->
-                    </tbody>
-                    <tfoot id="tabelaMensalFoot" class="border-t-2 border-slate-700 bg-slate-900/90 font-mono text-xs sm:text-sm font-bold text-white">
-                        <!-- Totais preenchidos via JS -->
-                    </tfoot>
+                    <tbody id="tabelaMensalBody"></tbody>
+                    <tfoot id="tabelaMensalFoot"></tfoot>
                 </table>
             </div>
         </section>
 
-        <div class="print-only print-footer">
-            Simulação gerada pelo Savings IR (Allan Workbench). Não substitui a apuração oficial da Receita Federal.
-        </div>
-
+        <p class="nota">Simulação gerada pelo Savings IR. Não substitui a apuração oficial da Receita Federal.</p>
     </main>
 
-    <dialog id="dialogoPlano" aria-labelledby="dialogoTitulo" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-200 backdrop:bg-black/60">
-        <form id="dialogoForm" class="space-y-4">
-            <h2 id="dialogoTitulo" class="text-lg font-bold text-white"></h2>
-            <div>
-                <label for="dialogoApelido" class="block text-xs font-medium text-slate-300 mb-1.5">Titular (apelido)</label>
-                <input type="text" id="dialogoApelido" list="dialogoApelidos" maxlength="40" required autocomplete="off" class="input-field w-full px-3 py-2.5 rounded-xl text-sm text-white">
+    <!-- Celular: resultado e salvar sempre à mão -->
+    <div class="fixo print-hide">
+        <div><span id="fixoRotulo"></span><strong id="fixoValor" class="valor"></strong></div>
+        <button type="button" id="btnSalvarFixo" class="botao botao-principal" hidden>Salvar</button>
+    </div>
+
+    <dialog id="dialogoPlano" aria-labelledby="dialogoTitulo">
+        <form id="dialogoForm">
+            <h2 id="dialogoTitulo"></h2>
+            <div class="campo">
+                <label for="dialogoApelido">Titular (apelido)</label>
+                <input type="text" id="dialogoApelido" list="dialogoApelidos" maxlength="40" required autocomplete="off">
                 <datalist id="dialogoApelidos"></datalist>
-                <p class="text-[11px] text-slate-400 mt-1">Use só apelidos, também para dependentes e empresas. Não grave CPF nem nome completo.</p>
+                <p class="nota">Só apelidos, também para dependentes e empresas. Sem CPF nem nome completo.</p>
             </div>
-            <div>
-                <label for="dialogoAno" class="block text-xs font-medium text-slate-300 mb-1.5">Ano das rendas e despesas</label>
-                <select id="dialogoAno" class="input-field w-full px-3 py-2.5 rounded-xl text-sm text-white bg-slate-900"></select>
+            <div class="campo">
+                <label for="dialogoAno">Ano das rendas e despesas</label>
+                <select id="dialogoAno"></select>
             </div>
-            <label id="dialogoCopiarLinha" hidden class="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
-                <input type="checkbox" id="dialogoCopiar" checked class="w-5 h-5 accent-emerald-500">
-                Copiar rendas e dependentes
-            </label>
+            <label id="dialogoCopiarLinha" class="chave" hidden><input type="checkbox" role="switch" id="dialogoCopiar" checked>Copiar rendas e dependentes</label>
             <p id="dialogoErro" role="alert" hidden></p>
-            <div class="flex justify-end gap-2">
-                <button type="button" id="dialogoCancelar" class="plano-botao">Cancelar</button>
-                <button type="submit" class="plano-botao plano-botao-principal">Criar plano</button>
+            <div class="dialogo-acoes">
+                <button type="button" id="dialogoCancelar" class="botao">Cancelar</button>
+                <button type="submit" class="botao botao-principal">Criar plano</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dialogoConfirma" aria-labelledby="confirmaTitulo" aria-describedby="confirmaTexto">
+        <form method="dialog">
+            <h2 id="confirmaTitulo"></h2>
+            <p id="confirmaTexto"></p>
+            <div class="dialogo-acoes">
+                <button type="submit" value="" class="botao">Cancelar</button>
+                <button type="submit" value="sim" id="confirmaSim" class="botao"></button>
             </div>
         </form>
     </dialog>
 
     <script src="regras.js"></script>
     <script src="calculo.js"></script>
+    <script src="formato.js"></script>
     <script>
-        // Estado da lista de CNPJs
+        // Estado da tela
         let pjList = [];
         let nextPjId = 1;
         let dependentes = [];
@@ -867,177 +454,97 @@
         let fechamento = null; // { em, resultado, regras } de um plano fechado, mostrado sem recalcular
         let inssInformado = null; // null = usar o INSS calculado
 
-        // Formatação de moeda BRL
-        function formatBRL(value) {
-            const num = Number(value) || 0;
-            return num.toLocaleString('pt-BR', {
-                style: 'currency',
-                currency: 'BRL',
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
+        const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        const no = (id) => document.getElementById(id);
+        const escrever = (id, texto) => { no(id).textContent = texto; };
+        const ouTraco = (valor) => (valor > 0.005 ? formatBRL(valor) : '—');
+
+        // Texto digitado pelo usuário nunca vira HTML
+        function escPrint(value) {
+            return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
 
-        function formatNumberBR(value, decimals = 2) {
-            const num = Number(value) || 0;
-            return num.toLocaleString('pt-BR', {
-                minimumFractionDigits: decimals,
-                maximumFractionDigits: decimals
-            });
-        }
+        const linhaDeValor = ([rotulo, valor, cor]) => `
+            <div><dt>${cor ? `<span class="ponto" style="--cor: var(${cor})"></span>` : ''}${rotulo}</dt><dd class="valor">${valor}</dd></div>`;
 
-        // Adicionar um novo CNPJ em branco ou com valores padrão
-        function addNewPJ(customData = null) {
+        // Campo de um item da lista (empresa ou dependente)
+        const campoDoItem = (id, rotulo, valor, atualizar, tipo) => `
+            <div class="campo"><label for="${id}">${rotulo}</label><input type="text" id="${id}" value="${valor}" ${tipo} oninput="${atualizar}"></div>`;
+        const valorDoCampo = (valor) => (valor ? formatNumberBR(valor) : '');
+
+        // ---------- Empresas ----------
+
+        function addNewPJ() {
             const id = nextPjId++;
-            const newCompany = customData || {
-                id,
-                nome: `CNPJ ${pjList.length + 1} - Simples Nacional`,
-                proLaboreMensal: 3500.00,
-                mesesProLabore: 12,
-                lucroIsentoMensal: 10000.00
-            };
-            pjList.push(newCompany);
+            pjList.push({ id, nome: `Empresa ${pjList.length + 1}`, proLaboreMensal: 0, mesesProLabore: 12, lucroIsentoMensal: 0 });
             renderPJList();
             recalculateAll();
+            no(`pjNome${id}`).select();
         }
 
-        // Botão rápido no topo para testar com um CNPJ exemplo
-        function addSamplePJ() {
-            addNewPJ({
-                id: nextPjId++,
-                nome: `CNPJ ${pjList.length + 1} - Consultoria / Serviços (Simples)`,
-                proLaboreMensal: 5000.00,
-                mesesProLabore: 12,
-                lucroIsentoMensal: 15000.00
-            });
-        }
-
-        // Remover CNPJ pelo ID
         function removePJ(id) {
-            pjList = pjList.filter(item => item.id !== id);
+            pjList = pjList.filter((item) => item.id !== id);
             renderPJList();
             recalculateAll();
         }
 
-        // Atualizar campo de um CNPJ específico
-        function updatePJField(id, field, value) {
-            const item = pjList.find(p => p.id === id);
-            if (!item) return;
-
-            if (field === 'nome') {
-                item.nome = value;
-            } else {
-                item[field] = parseFloat(value) || 0;
-            }
+        function updatePJField(id, campo, valor) {
+            const item = pjList.find((pj) => pj.id === id);
+            item[campo] = campo === 'nome' ? valor : campo === 'mesesProLabore' ? Math.trunc(lerNumero(valor)) : lerNumero(valor);
             recalculateAll();
         }
 
-        // Renderizar os cards de CNPJ
         function renderPJList() {
-            const container = document.getElementById('pjListContainer');
-            const badge = document.getElementById('badgeCountPJ');
-            badge.textContent = `${pjList.length} ${pjList.length === 1 ? 'CNPJ' : 'CNPJs'}`;
-
-            if (pjList.length === 0) {
-                container.innerHTML = `
-                    <div class="rounded-xl border border-dashed border-slate-700/80 bg-slate-900/40 p-6 text-center space-y-2">
-                        <p class="text-sm font-medium text-slate-300">Nenhuma atividade PJ adicionada no momento</p>
-                        <p class="text-xs text-slate-400 max-w-xl mx-auto">
-                            Clique em <strong>"+ Adicionar CNPJ"</strong> acima para incluir uma ou mais empresas do Simples Nacional e ver quanto custa o pró-labore em IR e INSS.
-                        </p>
-                    </div>
-                `;
-                lucide.createIcons();
-                return;
-            }
-
-            container.innerHTML = pjList.map((pj) => {
-                return `
-                    <div class="rounded-xl bg-slate-900/75 border border-indigo-500/25 p-4 space-y-4 transition-all">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 flex-1">
-                                <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 shrink-0"></span>
-                                <input type="text" value="${escPrint(pj.nome)}" oninput="updatePJField(${pj.id}, 'nome', this.value)"
-                                    class="bg-transparent border-b border-transparent focus:border-indigo-400 focus:outline-none text-sm font-bold text-white w-full"
-                                    placeholder="Nome da Empresa / CNPJ">
-                            </div>
-                            <button onclick="removePJ(${pj.id})" class="text-xs text-rose-400 hover:text-rose-300 inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-rose-500/10 transition-colors cursor-pointer">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                <span>Remover</span>
-                            </button>
+            no('resumoPJ').hidden = pjList.length === 0;
+            no('pjListContainer').innerHTML = pjList.length === 0
+                ? '<p class="frase">Tem empresa? Adicione e veja quanto custa o pró-labore.</p>'
+                : pjList.map((pj) => {
+                    const atualizar = (campo) => `updatePJField(${pj.id}, '${campo}', this.value)`;
+                    return `
+                    <div class="item">
+                        ${campoDoItem(`pjNome${pj.id}`, 'Apelido', escPrint(pj.nome), atualizar('nome'), 'maxlength="40"')}
+                        <div class="campos">
+                            ${campoDoItem(`pjProLabore${pj.id}`, 'Pró-labore por mês', valorDoCampo(pj.proLaboreMensal), atualizar('proLaboreMensal'), 'data-dinheiro')}
+                            ${campoDoItem(`pjMeses${pj.id}`, 'Meses', pj.mesesProLabore, atualizar('mesesProLabore'), 'data-meses')}
+                            ${campoDoItem(`pjLucro${pj.id}`, 'Lucro por mês, isento', valorDoCampo(pj.lucroIsentoMensal), atualizar('lucroIsentoMensal'), 'data-dinheiro')}
                         </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <!-- Pró-labore Mensal Tributável -->
-                            <div>
-                                <label class="block text-[11px] font-medium text-indigo-300 mb-1">
-                                    Pró-Labore Bruto / Mês (R$)
-                                </label>
-                                <div class="relative">
-                                    <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400 font-mono text-xs">R$</span>
-                                    <input type="number" step="100" min="0" value="${pj.proLaboreMensal}"
-                                        oninput="updatePJField(${pj.id}, 'proLaboreMensal', this.value)"
-                                        class="input-field w-full pl-8 pr-2 py-2 rounded-lg text-xs font-mono text-white">
-                                </div>
-                                <span class="text-[10px] text-emerald-400 mt-1 block">✓ Tributável (Soma na base 12%)</span>
-                            </div>
-
-                            <!-- Meses de Pró-labore no ano -->
-                            <div>
-                                <label class="block text-[11px] font-medium text-slate-300 mb-1">
-                                    Meses de Pró-Labore / Ano
-                                </label>
-                                <input type="number" step="1" min="1" max="12" value="${pj.mesesProLabore}"
-                                    oninput="updatePJField(${pj.id}, 'mesesProLabore', this.value)"
-                                    class="input-field w-full px-3 py-2 rounded-lg text-xs font-mono text-white">
-                                <span class="text-[10px] text-slate-400 mt-1 block">Anual: <strong id="pjAnual${pj.id}" class="font-mono text-slate-200"></strong></span>
-                            </div>
-
-                            <!-- Lucros / Dividendos Isentos Mensais -->
-                            <div>
-                                <label class="block text-[11px] font-medium text-emerald-300 mb-1">
-                                    Lucro Isento Distribuído / Mês
-                                </label>
-                                <div class="relative">
-                                    <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400 font-mono text-xs">R$</span>
-                                    <input type="number" step="500" min="0" value="${pj.lucroIsentoMensal}"
-                                        oninput="updatePJField(${pj.id}, 'lucroIsentoMensal', this.value)"
-                                        class="input-field w-full pl-8 pr-2 py-2 rounded-lg text-xs font-mono text-emerald-300">
-                                </div>
-                                <span class="text-[10px] text-amber-300/90 mt-1 block">Isento (Não soma na base PGBL)</span>
-                            </div>
-                        </div>
-
-                        <div id="pjCusto${pj.id}" class="pt-3 border-t border-slate-800/80 text-xs text-slate-400"></div>
-                    </div>
-                `;
-            }).join('');
-
-            lucide.createIcons();
+                        <dl id="pjCusto${pj.id}" class="valores"></dl>
+                        <div class="item-pe so-aberto"><button type="button" class="botao botao-perigo" onclick="removePJ(${pj.id})">Remover</button></div>
+                    </div>`;
+                }).join('');
+            prepararCampos();
         }
 
         // Custo do pró-labore de cada empresa, atualizado a cada recálculo sem redesenhar os campos
         function renderPJCustos(empresas) {
             pjList.forEach((pj, i) => {
                 const { proLabore, custo } = empresas[i];
-                document.getElementById(`pjAnual${pj.id}`).textContent = formatBRL(proLabore);
-                const linha = (rotulo, valor, classe = 'text-slate-200') =>
-                    `<div class="flex justify-between gap-3"><span>${rotulo}</span><span class="font-mono ${classe}">${valor}</span></div>`;
-                document.getElementById(`pjCusto${pj.id}`).innerHTML = proLabore === 0 ? 'Sem pró-labore, esta empresa não altera seu imposto nem o teto do PGBL.' : `
-                    <div class="space-y-1.5">
-                        ${linha('IR sobre o pró-labore', formatBRL(custo.ir))}
-                        ${linha('INSS sobre o pró-labore', formatBRL(custo.inss))}
-                        ${linha('Economia pelo espaço extra no PGBL', `- ${formatBRL(custo.economiaPgbl)}`, 'text-emerald-300')}
-                        <div class="font-semibold pt-1.5 border-t border-slate-800/80">${linha('Custo líquido no ano', formatBRL(custo.liquido), 'text-amber-300')}</div>
-                        <p class="text-[11px] text-slate-500">Quanto você paga a mais por ter este pró-labore. Não inclui o que a empresa recolhe.</p>
-                    </div>`;
+                no(`pjCusto${pj.id}`).innerHTML = proLabore === 0
+                    ? '<div class="nota">Sem pró-labore, não muda seu imposto nem o limite do PGBL.</div>'
+                    : [
+                        ['Pró-labore no ano', formatBRL(proLabore)],
+                        ['IR sobre o pró-labore', formatBRL(custo.ir)],
+                        ['INSS sobre o pró-labore', formatBRL(custo.inss)],
+                        ['Economia pelo espaço extra no PGBL', `−${formatBRL(custo.economiaPgbl)}`]
+                    ].map(linhaDeValor).join('') +
+                    `<div class="total"><dt>Custo líquido no ano</dt><dd class="valor">${formatBRL(custo.liquido)}</dd></div>`;
             });
         }
 
+        function renderPJListSummary(proLabore, aumentoDoTeto, lucros) {
+            escrever('resumoPJProLaboreAnual', formatBRL(proLabore));
+            escrever('resumoPJAumentoTeto', `+ ${formatBRL(aumentoDoTeto)}`);
+            escrever('resumoPJLucrosIsentos', formatBRL(lucros));
+        }
+
+        // ---------- Dependentes ----------
+
         function addDependente() {
-            dependentes.push({ id: nextDependenteId++, nome: '', educacao: 0, renda: 0 });
+            const id = nextDependenteId++;
+            dependentes.push({ id, nome: '', educacao: 0, renda: 0 });
             renderDependentes();
             recalculateAll();
+            no(`depNome${id}`).focus();
         }
 
         function removeDependente(id) {
@@ -1048,32 +555,27 @@
 
         function updateDependente(id, campo, valor) {
             const dependente = dependentes.find((item) => item.id === id);
-            dependente[campo] = campo === 'nome' ? valor : Math.max(0, parseFloat(valor) || 0);
+            dependente[campo] = campo === 'nome' ? valor : lerNumero(valor);
             recalculateAll();
         }
 
         function renderDependentes() {
-            const campo = (dependente, nome, rotulo) => `
-                <div>
-                    <label for="dep${nome}${dependente.id}" class="block text-[11px] font-medium text-slate-300 mb-1">${rotulo}</label>
-                    <input type="number" id="dep${nome}${dependente.id}" step="0.01" min="0" value="${dependente[nome]}"
-                        oninput="updateDependente(${dependente.id}, '${nome}', this.value)"
-                        class="input-field w-full px-3 py-2 rounded-lg text-xs font-mono text-white">
+            no('dependentesLista').innerHTML = dependentes.map((dependente) => {
+                const atualizar = (campo) => `updateDependente(${dependente.id}, '${campo}', this.value)`;
+                return `
+                <div class="item">
+                    ${campoDoItem(`depNome${dependente.id}`, 'Apelido do dependente', escPrint(dependente.nome), atualizar('nome'), 'maxlength="40"')}
+                    <div class="campos">
+                        ${campoDoItem(`depEducacao${dependente.id}`, 'Educação no ano', valorDoCampo(dependente.educacao), atualizar('educacao'), 'data-dinheiro')}
+                        ${campoDoItem(`depRenda${dependente.id}`, 'Renda tributável no ano', valorDoCampo(dependente.renda), atualizar('renda'), 'data-dinheiro')}
+                    </div>
+                    <div class="item-pe">
+                        <p id="depEfeito${dependente.id}"></p>
+                        <button type="button" class="botao botao-perigo so-aberto" onclick="removeDependente(${dependente.id})">Remover</button>
+                    </div>
                 </div>`;
-            document.getElementById('dependentesLista').innerHTML = dependentes.map((dependente) => `
-                <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-4 space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <input type="text" value="${escPrint(dependente.nome)}" maxlength="40" placeholder="Apelido do dependente" aria-label="Apelido do dependente"
-                            oninput="updateDependente(${dependente.id}, 'nome', this.value)"
-                            class="bg-transparent border-b border-slate-700 focus:border-emerald-400 focus:outline-none text-sm font-bold text-white w-full">
-                        <button type="button" onclick="removeDependente(${dependente.id})" class="text-xs text-rose-400 hover:text-rose-300 px-2 py-1 rounded-lg cursor-pointer">Remover</button>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        ${campo(dependente, 'educacao', 'Educação no ano (R$)')}
-                        ${campo(dependente, 'renda', 'Renda tributável no ano (R$)')}
-                    </div>
-                    <p id="depEfeito${dependente.id}" class="text-xs"></p>
-                </div>`).join('');
+            }).join('');
+            prepararCampos();
         }
 
         // Diz se compensa declarar cada dependente
@@ -1081,20 +583,56 @@
             dependentes.forEach((dependente, i) => {
                 const { efeito } = resultados[i];
                 const aumenta = efeito < -0.005;
-                const texto = document.getElementById(`depEfeito${dependente.id}`);
-                texto.className = `text-xs ${aumenta ? 'text-amber-300' : 'text-slate-400'}`;
+                const texto = no(`depEfeito${dependente.id}`);
+                texto.className = `efeito ${aumenta ? 'efeito-ruim' : ''}`;
                 texto.textContent = aumenta
-                    ? `Incluir este dependente aumenta seu imposto em ${formatBRL(-efeito)}, sem contar os gastos de saúde dele.`
-                    : efeito > 0.005
-                        ? `Incluir este dependente reduz seu imposto em ${formatBRL(efeito)}, sem contar os gastos de saúde dele.`
-                        : 'Neste cenário, este dependente não muda seu imposto.';
+                    ? `Aumenta seu imposto em ${formatBRL(-efeito)}`
+                    : efeito > 0.005 ? `Reduz seu imposto em ${formatBRL(efeito)}` : 'Não muda seu imposto';
             });
         }
 
-        // Exemplo inicial: CLT de R$ 10 mil por mês, sem previdência e sem CNPJ
-        document.getElementById('mesesRestantesAporte').replaceChildren(...['dez', 'nov', 'out', 'set', 'ago', 'jul', 'jun', 'mai', 'abr', 'mar', 'fev', 'jan']
-            .map((mes, i) => new Option(i === 0 ? '1 mês (dez)' : `${i + 1} meses (${mes} a dez)`, i + 1)));
+        // ---------- Campos ----------
 
+        no('mesesRestantesAporte').replaceChildren(...MESES
+            .map((_, i) => new Option(i === 0 ? '1 mês (dez)' : `${i + 1} meses (${MESES[11 - i].toLowerCase()} a dez)`, i + 1)));
+
+        function prepararCampos() {
+            document.querySelectorAll('[data-dinheiro]').forEach((campo) => { campo.inputMode = 'decimal'; campo.placeholder ||= '0,00'; });
+            document.querySelectorAll('[data-meses]').forEach((campo) => { campo.inputMode = 'numeric'; campo.maxLength = 2; });
+        }
+
+        // Letras nem entram: o campo é corrigido antes de qualquer oninput (por isso a fase de captura)
+        document.addEventListener('input', (evento) => {
+            const campo = evento.target;
+            if (!campo.matches('[data-dinheiro], [data-meses]')) return;
+            const tipo = evento.inputType || '';
+            const mascarar = campo.matches('[data-meses]') ? mascararMeses : mascararDinheiro;
+            if (tipo.startsWith('insertFrom')) { // colado: aceita também "10000.50" e "R$ 10.000,50"
+                campo.value = campo.matches('[data-dinheiro]') && /\d/.test(campo.value) ? formatNumberBR(lerNumero(campo.value)) : mascarar(campo.value);
+                return;
+            }
+            let antes = campo.value.slice(0, campo.selectionStart);
+            const depois = campo.value.slice(campo.selectionStart);
+            // Ponto digitado (teclado numérico) vale como vírgula
+            if (tipo.startsWith('insert') && antes.endsWith('.')) antes = antes.slice(0, -1) + (/,/.test(antes + depois) ? '' : ',');
+            campo.value = mascarar(antes + depois);
+            // Mantém o cursor depois do mesmo caractere, sem contar os pontos dos milhares
+            let faltam = mascarar(antes).replace(/\./g, '').length;
+            let posicao = 0;
+            while (faltam > 0 && posicao < campo.value.length) if (campo.value[posicao++] !== '.') faltam--;
+            campo.setSelectionRange(posicao, posicao);
+        }, true);
+
+        // Ao entrar, seleciona tudo, para digitar por cima. Ao sair, completa os centavos.
+        document.addEventListener('focusin', ({ target }) => {
+            if (target.matches('[data-dinheiro], [data-meses]')) requestAnimationFrame(() => target.select());
+        });
+        document.addEventListener('focusout', ({ target }) => {
+            if (target.matches('[data-dinheiro]') && target.value !== '') target.value = formatNumberBR(lerNumero(target.value));
+            if (target.matches('[data-meses]') && target.value === '') target.value = '0';
+        });
+
+        // Exemplo inicial: CLT de R$ 10 mil por mês, sem previdência e sem CNPJ
         const EXEMPLO = {
             modo: 'planejar',
             clt: { salarioMensal: 10000, meses: 12, basicaMensal: 0, mesesBasica: 12, outrosTributaveis: 0 },
@@ -1116,40 +654,47 @@
             anoDaTela = ano ?? Calculo.regrasDoAno(Infinity).ano;
         }
 
+        // Um assunto aberto por vez; o navegador fecha os outros quando reconhece `name` em <details>
+        function abrirGrupo(id) {
+            document.querySelectorAll('.grupo').forEach((grupo) => { grupo.open = grupo.id === id; });
+        }
+
         function definirModo(novo) {
             modo = novo;
+            abrirGrupo(novo === 'declarar' ? 'grupoRetido' : 'grupoSalario');
             recalculateAll();
         }
 
-        function restaurarExemplo() {
-            preencherEntrada(EXEMPLO);
+        const semDados = () => JSON.stringify(lerEntrada()) === JSON.stringify(ENTRADA_VAZIA);
+
+        function limparOuRestaurar() {
+            preencherEntrada(semDados() ? EXEMPLO : ENTRADA_VAZIA);
         }
 
         // Caminho inverso de lerEntrada: põe os dados nos campos e recalcula
         function preencherEntrada(dados, fechado = null) {
             fechamento = fechado;
-            document.getElementById('camposEntrada').disabled = fechado !== null;
+            no('camposEntrada').disabled = fechado !== null;
             const entrada = { ...EXEMPLO, ...dados };
-            const dinheiro = (id, valor) => { document.getElementById(id).value = (valor || 0).toFixed(2); };
+            const dinheiro = (id, valor) => { no(id).value = valorDoCampo(valor); };
             const clt = entrada.clt || { ...EXEMPLO.clt, salarioMensal: 0 };
-            document.getElementById('toggleCLT').checked = entrada.clt !== null;
+            no('toggleCLT').checked = entrada.clt !== null;
             dinheiro('cltSalarioMensal', clt.salarioMensal);
-            document.getElementById('cltMesesAno').value = clt.meses;
+            no('cltMesesAno').value = clt.meses;
             dinheiro('cltContribuicaoBasicaMensal', clt.basicaMensal);
-            document.getElementById('cltMesesBasica').value = clt.mesesBasica;
+            no('cltMesesBasica').value = clt.mesesBasica;
             dinheiro('cltOutrosTributaveis', clt.outrosTributaveis);
             dinheiro('pgblVoluntariaJaFeita', entrada.aportesFeitos);
-            document.getElementById('mesesRestantesAporte').value = entrada.mesesRestantes;
+            no('mesesRestantesAporte').value = entrada.mesesRestantes;
             dinheiro('saudePago', entrada.saude.pago);
             dinheiro('saudeReembolsado', entrada.saude.reembolsado);
-
             dinheiro('educacaoTitular', entrada.educacaoTitular);
             dinheiro('doacoesFeitas', entrada.doacoesFeitas);
-
             dinheiro('impostoRetido', entrada.impostoRetido);
 
             modo = entrada.modo;
             inssInformado = entrada.inssInformado;
+            no('inssAnual').value = inssInformado === null ? '' : formatNumberBR(inssInformado);
             dependentes = entrada.dependentes.map((dependente) => ({ id: nextDependenteId++, ...dependente }));
             renderDependentes();
             pjList = entrada.empresas.map((empresa) => ({
@@ -1160,17 +705,18 @@
                 lucroIsentoMensal: empresa.lucroMensal
             }));
             renderPJList();
+            abrirGrupo(fechado ? null : modo === 'declarar' ? 'grupoRetido' : 'grupoSalario');
             recalculateAll();
         }
 
         // Lê os campos da tela no formato que o cálculo espera
         function lerEntrada() {
-            const numero = (id) => parseFloat(document.getElementById(id).value) || 0;
-            const inteiro = (id) => parseInt(document.getElementById(id).value) || 0;
+            const numero = (id) => lerNumero(no(id).value);
+            const inteiro = (id) => Math.trunc(numero(id));
 
             return {
                 modo,
-                clt: document.getElementById('toggleCLT').checked ? {
+                clt: no('toggleCLT').checked ? {
                     salarioMensal: numero('cltSalarioMensal'),
                     meses: inteiro('cltMesesAno'),
                     basicaMensal: numero('cltContribuicaoBasicaMensal'),
@@ -1180,306 +726,289 @@
                 aportesFeitos: numero('pgblVoluntariaJaFeita'),
                 inssInformado,
                 mesesRestantes: inteiro('mesesRestantesAporte') || 3,
-                saude: { pago: numero('saudePago'), reembolsado: numero('saudeReembolsado') },
-                educacaoTitular: numero('educacaoTitular'),
-                doacoesFeitas: numero('doacoesFeitas'),
-                impostoRetido: numero('impostoRetido'),
-                dependentes: dependentes.map(({ nome, educacao, renda }) => ({ nome, educacao, renda })),
                 empresas: pjList.map((pj) => ({
                     nome: pj.nome,
                     proLaboreMensal: pj.proLaboreMensal || 0,
                     mesesProLabore: pj.mesesProLabore || 0,
                     lucroMensal: pj.lucroIsentoMensal || 0
-                }))
+                })),
+                saude: { pago: numero('saudePago'), reembolsado: numero('saudeReembolsado') },
+                educacaoTitular: numero('educacaoTitular'),
+                dependentes: dependentes.map(({ nome, educacao, renda }) => ({ nome, educacao, renda })),
+                doacoesFeitas: numero('doacoesFeitas'),
+                impostoRetido: numero('impostoRetido')
             };
         }
 
         function informarInss(valor) {
-            inssInformado = valor === '' ? null : Math.max(0, parseFloat(valor) || 0);
+            inssInformado = /\d/.test(valor) ? lerNumero(valor) : null;
             recalculateAll();
         }
 
         function usarInssCalculado() {
-            inssInformado = null;
-            recalculateAll();
+            no('inssAnual').value = '';
+            informarInss('');
         }
+
+        // ---------- Resultado ----------
 
         // Calcula e atualiza a tela
         function recalculateAll() {
-            const hasCLT = document.getElementById('toggleCLT').checked;
-            ['cltInputsContainer', 'cltOutrosContainer'].forEach((id) => {
-                document.getElementById(id).classList.toggle('opacity-40', !hasCLT);
-                document.getElementById(id).classList.toggle('pointer-events-none', !hasCLT);
-            });
+            const entrada = lerEntrada();
+            ['cltInputsContainer', 'cltPgblContainer'].forEach((id) => { no(id).hidden = entrada.clt === null; });
 
             const regras = fechamento?.regras ?? Calculo.regrasDoAno(anoDaTela);
-            const resultado = fechamento?.resultado ?? Calculo.calcular(lerEntrada(), regras);
-            document.querySelectorAll('[data-ano]').forEach((no) => { no.textContent = anoDaTela + Number(no.dataset.ano); });
-            const { renda, empresas, dependentes: efeitos, pgbl, deducoes, economia, declaracao, destinacao, acerto, alertas, cronograma } = resultado;
+            const resultado = fechamento?.resultado ?? Calculo.calcular(entrada, regras);
+            const { renda, empresas, pgbl, deducoes, economia, declaracao, destinacao, alertas, cronograma } = resultado;
 
-            document.getElementById('labelTotalBasicaAnual').textContent = formatBRL(pgbl.basica);
-            renderPJCustos(empresas);
-            renderDependentesEfeito(efeitos);
-            document.getElementById('limiteEducacao').textContent = formatBRL(regras.educacaoPorPessoa);
-            renderPJListSummary(renda.proLabore, pgbl.aumentoPorProLabore, renda.lucros);
-
-            // KPIs superiores
-            document.getElementById('kpiRendaTributavel').textContent = formatBRL(renda.tributavel);
-            document.getElementById('kpiSubCLT').textContent = formatBRL(renda.clt);
-            document.getElementById('kpiSubProLabore').textContent = formatBRL(renda.proLabore);
-
-            document.getElementById('kpiLimite12').textContent = formatBRL(pgbl.teto);
-            document.getElementById('kpiJaAportado').textContent = formatBRL(pgbl.jaAportado);
-
-            document.getElementById('kpiAporteFaltante').textContent = formatBRL(pgbl.falta);
-            document.getElementById('kpiLabelParcelas').textContent = `Diluição em ${pgbl.mesesRestantes} ${pgbl.mesesRestantes === 1 ? 'mês' : 'meses'}:`;
-            document.getElementById('kpiParcelaMensal').textContent = `${formatBRL(pgbl.parcelaMensal)}/mês`;
-
-            document.getElementById('kpiEconomiaTotal').textContent = formatBRL(economia.total);
-            document.getElementById('kpiEconomiaExtra').textContent = `+ ${formatBRL(economia.doAporte)}`;
-
+            document.querySelectorAll('[data-ano]').forEach((campo) => { campo.textContent = anoDaTela; });
             document.body.classList.toggle('modo-declarar', modo === 'declarar');
-            document.getElementById('kpiAcertoRotulo').textContent = acerto >= 0 ? 'Imposto a restituir' : 'Imposto a pagar';
-            document.getElementById('kpiAcerto').textContent = formatBRL(Math.abs(acerto));
-            document.getElementById('kpiImposto').textContent = formatBRL(declaracao.imposto);
+            escrever('btnRestaurar', semDados() ? 'Ver exemplo' : 'Limpar');
 
-            // Memória de cálculo
-            document.getElementById('memSalarioCLT').textContent = formatBRL(renda.clt);
-            document.getElementById('memProLaborePJ').textContent = formatBRL(renda.proLabore);
-            document.getElementById('memDependentesRow').hidden = renda.dependentes === 0;
-            document.getElementById('memDependentes').textContent = formatBRL(renda.dependentes);
-            document.getElementById('memRendaBrutaTotal').textContent = formatBRL(renda.tributavel);
-            document.getElementById('memLimite12').textContent = formatBRL(pgbl.teto);
-            document.getElementById('memBasicaEfetuada').textContent = formatBRL(pgbl.basica);
-            document.getElementById('memVoluntariaEfetuada').textContent = formatBRL(pgbl.aportesFeitos);
-            document.getElementById('memFaltaAportar').textContent = formatBRL(pgbl.falta);
+            escrever('labelTotalBasicaAnual', formatBRL(pgbl.basica));
+            escrever('limiteEducacao', formatBRL(regras.educacaoPorPessoa));
+            renderPJCustos(empresas);
+            renderPJListSummary(renda.proLabore, pgbl.aumentoPorProLabore, renda.lucros);
+            renderDependentesEfeito(resultado.dependentes);
+            renderInss(deducoes);
+            renderResumoDosGrupos(entrada, resultado);
 
-            document.getElementById('memTextoParcela').textContent = `Proposta Mensal (${pgbl.mesesRestantes}x):`;
-            document.getElementById('memValorParcela').textContent = formatBRL(pgbl.parcelaMensal);
-            document.getElementById('memPercSalario').textContent = `${formatNumberBR(pgbl.percentualDaRenda, 2)}%`;
-
-            document.getElementById('memEconomiaTotal').textContent = formatBRL(economia.total);
-            document.getElementById('memEcoJaGarantida').textContent = formatBRL(economia.garantida);
-            document.getElementById('memEcoIncremental').textContent = `+ ${formatBRL(economia.doAporte)}`;
-
-            const informado = inssInformado !== null;
-            const campoInss = document.getElementById('inssAnual');
-            if (!informado && document.activeElement !== campoInss) campoInss.value = deducoes.inss.toFixed(2);
-            document.getElementById('inssOrigem').textContent = informado
-                ? `Valor informado por você. Calculado: ${formatBRL(deducoes.inssCalculado)}.`
-                : 'Calculado pela tabela. Troque pelo valor do informe de rendimentos, sem o INSS do 13º.';
-            document.getElementById('btnInssCalculado').hidden = !informado;
-
-            const avisoPgbl = document.getElementById('avisoPgbl');
-            avisoPgbl.hidden = pgbl.reduzImposto || pgbl.falta === 0;
-            avisoPgbl.textContent = declaracao.imposto === 0
-                ? 'O PGBL não reduz seu imposto neste cenário: você já não tem imposto a pagar.'
-                : 'O PGBL não reduz seu imposto neste cenário: mesmo com o aporte, a declaração simplificada continua melhor.';
-
-            renderAvisoLucros(alertas, regras);
-
-            const avisoRegras = document.getElementById('avisoRegras');
-            avisoRegras.hidden = !regras.provisorias;
-            avisoRegras.textContent = `Resultado provisório: ainda não temos as regras de ${anoDaTela}, e o cálculo usa as de ${regras.ano}.`;
-
-            // Comparador entre declaração completa e simplificada
-            document.getElementById('compDeducoes').innerHTML = [
-                [informado ? 'INSS no ano (informado)' : 'INSS no ano (calculado)', deducoes.inss],
-                [modo === 'declarar' ? 'Previdência' : 'Previdência, com o aporte', deducoes.previdencia],
-                ['Saúde, sem o reembolsado', deducoes.saude],
-                ['Educação', deducoes.educacao],
-                ['Dependentes', deducoes.dependentes]
-            ].filter(([, valor], i) => i < 2 || valor > 0).map(([rotulo, valor]) => `
-                <div class="flex justify-between gap-3 text-xs">
-                    <span class="text-slate-400">${rotulo}:</span>
-                    <span class="font-mono text-slate-200">${formatBRL(valor)}</span>
-                </div>`).join('');
-            document.getElementById('compSomaDeducoes').textContent = formatBRL(deducoes.total);
-            document.getElementById('compCompleta').textContent = formatBRL(declaracao.completa);
-            document.getElementById('compSimplificada').textContent = formatBRL(declaracao.simplificada);
-
-            const completa = declaracao.modelo === 'completa';
-            const destacar = (id, ativo) => {
-                document.getElementById(id).className = `rounded-lg border p-3 ${ativo ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-slate-800'}`;
-            };
-            destacar('compBoxCompleta', completa);
-            destacar('compBoxSimplificada', !completa);
-            document.getElementById('compStatusBadge').textContent = completa
-                ? `Entregue a completa: ${formatBRL(declaracao.simplificada - declaracao.completa)} a menos de imposto${destinacao.aproveitada > 0 ? ', já com as doações' : ''}.`
-                : 'Entregue a simplificada: as deduções não superam o desconto padrão.';
-
+            renderKpis(entrada, resultado);
+            renderAvisos(resultado, regras);
+            renderDemonstrativo(resultado);
+            renderComparador(resultado);
             renderDestinacao(destinacao, declaracao.modelo);
-
-            // Texto dinâmico sobre Liquidez PJ vs Aporte PGBL
-            const insightTexto = document.getElementById('insightLiquidezTexto');
-            if (pjList.length === 0) {
-                insightTexto.innerHTML = `Neste cenário, o aporte complementar de <strong>${formatBRL(pgbl.falta)}</strong> diluído em ${pgbl.mesesRestantes} meses representa <strong>${formatNumberBR(pgbl.percentualDaRenda, 2)}%</strong> do salário nominal (${formatBRL(pgbl.parcelaMensal)}/mês). Se você possui CNPJs no Simples Nacional, adicione-os para ver quanto custa o pró-labore.`;
-            } else {
-                insightTexto.innerHTML = `Seu pró-labore de <strong>${formatBRL(renda.proLabore)}</strong> aumentou o teto do PGBL em <strong>${formatBRL(pgbl.aumentoPorProLabore)}</strong>, mas também gera IR e INSS: veja o custo líquido em cada empresa. O aporte de <strong>${formatBRL(pgbl.falta)}</strong> pode vir dos <strong>${formatBRL(renda.lucros)}/ano</strong> de lucros distribuídos.`;
-            }
-
+            renderCaixa(renda, pgbl);
+            renderGrafico(cronograma);
             renderMonthlyTable(cronograma, renda, pgbl);
 
-            buildPrintSummary(deducoes, empresas);
+            buildPrintSummary(entrada, resultado);
             window.aoRecalcular?.();
         }
 
-        function renderAvisoLucros({ empresasAcimaDoLimite, rendaAnualAlta }, regras) {
-            const avisos = [];
-            if (empresasAcimaDoLimite.length > 0) {
-                const nomes = empresasAcimaDoLimite.map((i) => pjList[i].nome).join(', ');
-                avisos.push(`Lucros acima de ${formatBRL(regras.lucros.mensalPorEmpresa)} no mês em ${nomes}: há retenção de 10% na fonte.`);
-            }
-            if (rendaAnualAlta) avisos.push(`Renda do ano acima de ${formatBRL(regras.lucros.rendaAnual)}, somando os lucros: pode haver tributação mínima.`);
-
-            const caixa = document.getElementById('avisoLucros');
-            caixa.hidden = avisos.length === 0;
-            caixa.replaceChildren(...(avisos.length ? [...avisos, 'Este imposto extra não está no resultado. Consulte um contador.'] : []).map((texto) => {
-                const p = document.createElement('p');
-                p.textContent = texto;
-                return p;
-            }));
+        function renderInss(deducoes) {
+            const informado = inssInformado !== null;
+            no('inssAnual').placeholder = formatNumberBR(deducoes.inssCalculado);
+            escrever('inssOrigem', informado
+                ? `Calculado: ${formatBRL(deducoes.inssCalculado)}.`
+                : 'Calculado pela tabela. Troque pelo valor do informe, sem o 13º.');
+            no('btnInssCalculado').hidden = !informado;
         }
 
-        function mostrarDestinacao() {
-            const doado = parseFloat(document.getElementById('doacoesFeitas').value) || 0;
-            document.getElementById('cardDestinacao').hidden = modo !== 'declarar' && !document.getElementById('outrasDeducoes').open && doado === 0;
+        function renderResumoDosGrupos(entrada, { renda, pgbl, deducoes }) {
+            escrever('resSalario', entrada.clt ? ouTraco(entrada.clt.salarioMensal) : 'Sem CLT');
+            escrever('resEmpresas', ouTraco(renda.proLabore));
+            escrever('resPgbl', ouTraco(pgbl.jaAportado));
+            escrever('resSaude', ouTraco(deducoes.saude));
+            escrever('resFamilia', ouTraco(deducoes.educacao + deducoes.dependentes));
+            escrever('resDoacoes', ouTraco(entrada.doacoesFeitas));
+            escrever('resRetido', ouTraco(entrada.impostoRetido));
+        }
+
+        function renderKpis(entrada, { renda, pgbl, economia, declaracao, destinacao, acerto }) {
+            const declarar = modo === 'declarar';
+            const vazia = renda.tributavel === 0;
+            const completa = declaracao.modelo === 'completa';
+            document.querySelectorAll('[data-modelo]').forEach((campo) => {
+                campo.textContent = vazia ? 'Comece pela renda'
+                    : fechamento ? `Declaração ${declaracao.modelo} entregue` : `Entregue a ${declaracao.modelo}`;
+            });
+
+            escrever('kpiEconomiaTotal', formatBRL(economia.total));
+            escrever('kpiEconomiaExtra', pgbl.reduzImposto ? `${formatBRL(economia.doAporte)} vêm do aporte` : '');
+
+            escrever('kpiAporteFaltante', formatBRL(pgbl.falta));
+            const parcelas = pgbl.mesesRestantes > 1 ? `${pgbl.mesesRestantes}× ${formatBRL(pgbl.parcelaMensal)} · ` : '';
+            escrever('kpiParcelaMensal', vazia ? 'Até 12% da renda'
+                : pgbl.falta < 0.005 ? 'Limite atingido'
+                    : pgbl.reduzImposto ? `${parcelas}até 31/12` : 'Não reduz seu imposto');
+            no('kpiMedidor').setAttribute('aria-label', `Já aportado ${formatBRL(pgbl.jaAportado)} de ${formatBRL(pgbl.teto)}`);
+            no('kpiMedidor').firstElementChild.style.width = `${pgbl.teto ? Math.min(100, pgbl.jaAportado / pgbl.teto * 100) : 0}%`;
+
+            escrever('kpiAcertoRotulo', acerto >= 0 ? 'A restituir' : 'A pagar');
+            escrever('kpiAcerto', formatBRL(Math.abs(acerto)));
+            escrever('kpiImposto', formatBRL(declaracao.imposto));
+            escrever('kpiRetido', `Já retido: ${formatBRL(entrada.impostoRetido)}`);
+
+            escrever('kpiDoarRotulo', declarar ? 'Pode destinar' : 'Pode doar');
+            escrever('kpiDoar', formatBRL(declarar ? destinacao.disponivelPorFundo : destinacao.disponivel));
+            escrever('kpiDoarNota', !completa ? 'só na completa' : declarar ? 'por fundo, na declaração' : 'opcional · até 31/12');
+
+            escrever('fixoRotulo', declarar ? no('kpiAcertoRotulo').textContent : 'Você economiza');
+            escrever('fixoValor', no(declarar ? 'kpiAcerto' : 'kpiEconomiaTotal').textContent);
+        }
+
+        function mostrarAviso(id, texto) {
+            no(id).hidden = !texto;
+            no(id).textContent = texto;
+        }
+
+        function renderAvisos({ pgbl, declaracao, alertas }, regras) {
+            mostrarAviso('avisoRegras', regras.provisorias
+                ? `Resultado provisório: ainda não temos as regras de ${anoDaTela}, e o cálculo usa as de ${regras.ano}.` : '');
+
+            mostrarAviso('avisoPgbl', pgbl.reduzImposto || pgbl.falta === 0 ? ''
+                : `O PGBL não reduz seu imposto neste cenário: ${declaracao.imposto === 0
+                    ? 'você já não tem imposto a pagar.'
+                    : 'mesmo com o aporte, a declaração simplificada continua melhor.'}`);
+
+            const lucros = [];
+            if (alertas.empresasAcimaDoLimite.length > 0) {
+                const nomes = alertas.empresasAcimaDoLimite.map((i) => pjList[i].nome).join(', ');
+                lucros.push(`Lucros acima de ${formatBRL(regras.lucros.mensalPorEmpresa)} no mês em ${nomes}: há retenção de 10% na fonte.`);
+            }
+            if (alertas.rendaAnualAlta) lucros.push(`Renda do ano acima de ${formatBRL(regras.lucros.rendaAnual)}, somando os lucros: pode haver tributação mínima.`);
+            if (lucros.length) lucros.push('Este imposto extra não está no resultado. Consulte um contador.');
+            mostrarAviso('avisoLucros', lucros.join(' '));
+        }
+
+        const emParcelas = (pgbl) => (pgbl.mesesRestantes === 1 ? '1 parcela' : `${pgbl.mesesRestantes} parcelas`);
+
+        function renderDemonstrativo({ renda, pgbl, economia }) {
+            escrever('memSalarioCLT', formatBRL(renda.clt));
+            escrever('memProLaborePJ', formatBRL(renda.proLabore));
+            no('memDependentesRow').hidden = renda.dependentes === 0;
+            escrever('memDependentes', formatBRL(renda.dependentes));
+            escrever('memRendaBrutaTotal', formatBRL(renda.tributavel));
+            escrever('memLimite12', formatBRL(pgbl.teto));
+            escrever('memBasicaEfetuada', formatBRL(pgbl.basica));
+            escrever('memVoluntariaEfetuada', formatBRL(pgbl.aportesFeitos));
+
+            escrever('memFaltaAportar', formatBRL(pgbl.falta));
+            escrever('memTextoParcela', `${emParcelas(pgbl)} de ${formatNumberBR(pgbl.percentualDaRenda)}% da renda`);
+            escrever('memValorParcela', `${formatBRL(pgbl.parcelaMensal)} por mês`);
+
+            escrever('memEconomiaTotal', formatBRL(economia.total));
+            escrever('memEcoJaGarantida', formatBRL(economia.garantida));
+            escrever('memEcoIncremental', `+ ${formatBRL(economia.doAporte)}`);
+        }
+
+        // Declaração completa ou simplificada, e de onde vêm as deduções
+        function renderComparador({ renda, pgbl, deducoes, declaracao, destinacao }) {
+            const falta = modo === 'declarar' ? 0 : pgbl.falta;
+            const partes = [
+                [inssInformado === null ? 'INSS' : 'INSS, informado', deducoes.inss, '--g-inss'],
+                ['PGBL', deducoes.previdencia - falta, '--g-pgbl'],
+                ['PGBL a aportar', falta, '--g-aporte'],
+                ['Saúde, sem o reembolsado', deducoes.saude, '--g-saude'],
+                ['Dependentes', deducoes.dependentes, '--g-dependentes'],
+                ['Educação', deducoes.educacao, '--g-educacao']
+            ].filter(([, valor]) => valor > 0.005);
+            no('compBarra').innerHTML = partes.map(([rotulo, valor, cor]) =>
+                `<div style="--cor: var(${cor}); width: ${valor / deducoes.total * 100}%" title="${rotulo}: ${formatBRL(valor)}"></div>`).join('');
+            no('compDeducoes').innerHTML = partes.map(([rotulo, valor, cor]) => linhaDeValor([rotulo, formatBRL(valor), cor])).join('');
+            escrever('compSomaDeducoes', formatBRL(deducoes.total));
+            escrever('compCompleta', formatBRL(declaracao.completa));
+            escrever('compSimplificada', formatBRL(declaracao.simplificada));
+
+            const vazia = renda.tributavel === 0;
+            const completa = declaracao.modelo === 'completa';
+            no('compBoxCompleta').classList.toggle('modelo-melhor', completa && !vazia);
+            no('compBoxSimplificada').classList.toggle('modelo-melhor', !completa && !vazia);
+            escrever('compStatusBadge', vazia ? 'Preencha a renda para comparar.' : completa
+                ? `Entregue a completa: ${formatBRL(declaracao.simplificada - declaracao.completa)} a menos de imposto${destinacao.aproveitada > 0 ? ', já com as doações' : ''}.`
+                : 'Entregue a simplificada: as deduções não superam o desconto padrão.');
         }
 
         function renderDestinacao(destinacao, modelo) {
             const completa = modelo === 'completa';
-            const linhas = completa ? [
-                ['Limite do ano (6% do imposto)', destinacao.limite],
+            const declarar = modo === 'declarar';
+            no('destinacaoUso').hidden = no('destinacaoLinhas').hidden = !completa;
+            no('destinacaoUso').setAttribute('aria-label', `Usado ${formatBRL(destinacao.aproveitada)} de ${formatBRL(destinacao.limite)}`);
+            no('destinacaoUso').firstElementChild.style.width = `${destinacao.limite ? destinacao.aproveitada / destinacao.limite * 100 : 0}%`;
+            no('destinacaoLinhas').innerHTML = [
+                ['Limite do ano, 6% do imposto', destinacao.limite],
                 ['Já doado e aproveitado', destinacao.aproveitada],
-                ...(modo === 'declarar' ? [
-                    ['Ainda pode destinar na declaração', destinacao.disponivel],
-                    ['Máximo em cada fundo', destinacao.disponivelPorFundo]
-                ] : [
-                    ['Ainda pode doar até 31 de dezembro', destinacao.disponivel],
-                    ['Ou na declaração, em cada fundo', destinacao.disponivelPorFundo]
-                ])
-            ] : [];
-            document.getElementById('destinacaoLinhas').innerHTML = linhas.map(([rotulo, valor]) => `
-                <div class="flex justify-between gap-3">
-                    <span class="text-slate-400">${rotulo}:</span>
-                    <span class="font-mono text-slate-200">${formatBRL(valor)}</span>
-                </div>`).join('') + (completa ? `
-                <p class="text-[11px] text-slate-500">Na declaração valem só os fundos da criança e da pessoa idosa, até 3% do imposto em cada um, sem passar dos 6% no total. É preciso entregar e pagar no prazo.</p>` : '');
+                [declarar ? 'Ainda pode destinar na declaração' : 'Ainda pode doar até 31/12', destinacao.disponivel],
+                [declarar ? 'Máximo em cada fundo' : 'Ou na declaração, em cada fundo', destinacao.disponivelPorFundo]
+            ].map(([rotulo, valor]) => linhaDeValor([rotulo, formatBRL(valor)])).join('');
 
-            const aviso = document.getElementById('destinacaoAviso');
-            aviso.hidden = completa && destinacao.excedente <= 0.005;
-            aviso.textContent = completa
-                ? `${formatBRL(destinacao.excedente)} passam do limite e não reduzem seu imposto.`
-                : 'Doações só abatem imposto na declaração completa. Neste cenário, a simplificada é a melhor.';
-            mostrarDestinacao();
+            mostrarAviso('destinacaoAviso', !completa
+                ? 'Doações só abatem imposto na declaração completa. Neste cenário, a simplificada é a melhor.'
+                : destinacao.excedente > 0.005 ? `${formatBRL(destinacao.excedente)} passam do limite e não reduzem seu imposto.` : '');
         }
 
-        function renderPJListSummary(totalProLaboreAnual, aumentoDoTeto, totalLucrosIsentosAnual) {
-            document.getElementById('resumoPJProLaboreAnual').textContent = formatBRL(totalProLaboreAnual);
-            document.getElementById('resumoPJAumentoTeto').textContent = `+ ${formatBRL(aumentoDoTeto)}`;
-            document.getElementById('resumoPJLucrosIsentos').textContent = formatBRL(totalLucrosIsentosAnual);
+        function renderCaixa(renda, pgbl) {
+            escrever('insightLiquidezTexto', pjList.length === 0
+                ? `O aporte de ${formatBRL(pgbl.falta)} em ${emParcelas(pgbl)} ocupa ${formatNumberBR(pgbl.percentualDaRenda)}% do seu salário por mês. Se você tem empresa no Simples, adicione-a para ver quanto custa o pró-labore.`
+                : `O aporte de ${formatBRL(pgbl.falta)} pode vir dos ${formatBRL(renda.lucros)} de lucros do ano. Seu pró-labore aumentou o limite do PGBL em ${formatBRL(pgbl.aumentoPorProLabore)}, mas também gera IR e INSS.`);
+        }
+
+        function renderGrafico(cronograma) {
+            const maior = Math.max(1, ...cronograma.map((mes) => mes.basica + mes.proposta));
+            const altura = (valor) => `${Math.max(3, valor / maior * 90)}px`;
+            no('graficoMeses').innerHTML = cronograma.map(({ mes, basica, proposta }) => `
+                <div title="${MESES[mes - 1]}: ${formatBRL(basica)} em folha, ${formatBRL(proposta)} a aportar">
+                    ${proposta > 0 ? `<div class="coluna-aporte" style="height: ${altura(proposta)}"></div>` : ''}
+                    ${basica > 0 ? `<div class="coluna-folha" style="height: ${altura(basica)}"></div>` : ''}
+                    ${basica + proposta > 0 ? '' : '<div class="coluna-folha coluna-vazia" style="height: 3px"></div>'}
+                    ${MESES[mes - 1][0]}
+                </div>`).join('');
         }
 
         function renderMonthlyTable(cronograma, renda, pgbl) {
-            const tbody = document.getElementById('tabelaMensalBody');
-            const tfoot = document.getElementById('tabelaMensalFoot');
+            no('tabelaMensalBody').innerHTML = cronograma.map((linha) => `
+                <tr class="${linha.temAporte ? 'mes-aporte' : ''}">
+                    <th scope="row">${MESES[linha.mes - 1]} ${anoDaTela}${linha.temAporte ? ' · Aporte' : ''}</th>
+                    <td>${formatNumberBR(linha.salario)}</td>
+                    <td>${formatNumberBR(linha.proLabore)}</td>
+                    <td>${formatNumberBR(linha.basica)}</td>
+                    <td>${formatNumberBR(linha.voluntaria)}</td>
+                    <td class="aporte">${formatNumberBR(linha.proposta)}</td>
+                    <td>${formatNumberBR(linha.percentualDaRenda)}%</td>
+                </tr>`).join('');
 
-            tbody.innerHTML = cronograma.map((linha) => {
-                const mesStr = String(linha.mes).padStart(2, '0') + '/' + anoDaTela;
-                const isProposalMonth = linha.temAporte;
-                const rowClass = isProposalMonth
-                    ? 'bg-amber-500/10 hover:bg-amber-500/15 transition-colors'
-                    : 'hover:bg-slate-900/60 transition-colors';
-
-                return `
-                    <tr class="${rowClass}">
-                        <td class="py-2.5 px-3 font-semibold ${isProposalMonth ? 'text-amber-300' : 'text-slate-300'}">
-                            ${mesStr}
-                            ${isProposalMonth ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] rounded bg-amber-500/20 text-amber-300">Aporte</span>' : ''}
-                        </td>
-                        <td class="py-2.5 px-3 text-right text-slate-200">${formatNumberBR(linha.salario)}</td>
-                        <td class="py-2.5 px-3 text-right text-indigo-300">${formatNumberBR(linha.proLabore)}</td>
-                        <td class="py-2.5 px-3 text-right text-slate-300">${formatNumberBR(linha.basica)}</td>
-                        <td class="py-2.5 px-3 text-right text-slate-400">${formatNumberBR(linha.voluntaria)}</td>
-                        <td class="py-2.5 px-3 text-right font-bold ${isProposalMonth ? 'text-amber-400' : 'text-slate-500'}">${formatNumberBR(linha.proposta)}</td>
-                        <td class="py-2.5 px-3 text-right font-semibold ${isProposalMonth ? 'text-emerald-400' : 'text-slate-500'}">${formatNumberBR(linha.percentualDaRenda)}%</td>
-                    </tr>
-                `;
-            }).join('');
-
-            tfoot.innerHTML = `
+            no('tabelaMensalFoot').innerHTML = `
                 <tr>
-                    <td class="py-3.5 px-3 text-emerald-400">TOTAL ANUAL (${anoDaTela})</td>
-                    <td class="py-3.5 px-3 text-right">${formatBRL(renda.salarios)}</td>
-                    <td class="py-3.5 px-3 text-right text-indigo-300">${formatBRL(renda.proLabore)}</td>
-                    <td class="py-3.5 px-3 text-right text-slate-200">${formatBRL(pgbl.basica)}</td>
-                    <td class="py-3.5 px-3 text-right text-slate-300">${formatBRL(pgbl.aportesFeitos)}</td>
-                    <td class="py-3.5 px-3 text-right text-amber-400">${formatBRL(pgbl.falta)}</td>
-                    <td class="py-3.5 px-3 text-right text-emerald-400">Teto 12%: ${formatBRL(pgbl.teto)}</td>
-                </tr>
-            `;
+                    <th scope="row">Total</th>
+                    <td>${formatBRL(renda.salarios)}</td>
+                    <td>${formatBRL(renda.proLabore)}</td>
+                    <td>${formatBRL(pgbl.basica)}</td>
+                    <td>${formatBRL(pgbl.aportesFeitos)}</td>
+                    <td>${formatBRL(pgbl.falta)}</td>
+                    <td>Teto ${formatBRL(pgbl.teto)}</td>
+                </tr>`;
         }
 
-        // Premissas do relatorio impresso (PDF)
-        function escPrint(value) {
-            return String(value).replace(/[&<>"']/g, function (c) {
-                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-            });
-        }
-
-        function buildPrintSummary(deducoes, empresas) {
-            const hasCLT = document.getElementById('toggleCLT').checked;
-            const money = (id) => formatBRL(parseFloat(document.getElementById(id).value) || 0);
-            const int = (id) => parseInt(document.getElementById(id).value) || 0;
-
+        // Premissas do relatório impresso (PDF)
+        function buildPrintSummary(entrada, { deducoes, empresas }) {
+            const { clt, saude } = entrada;
             const items = [
-                ['Salário CLT mensal', hasCLT ? money('cltSalarioMensal') : 'Sem CLT'],
-                ['Meses de salário no ano', hasCLT ? int('cltMesesAno') : '—'],
-                ['Contribuição básica mensal', hasCLT ? money('cltContribuicaoBasicaMensal') : '—'],
-                ['Meses de contribuição básica', hasCLT ? int('cltMesesBasica') : '—'],
-                ['Outros rendimentos tributáveis', hasCLT ? money('cltOutrosTributaveis') : '—'],
-                ['Aportes voluntários já feitos', money('pgblVoluntariaJaFeita')],
-                modo === 'declarar' ? ['Imposto já retido', money('impostoRetido')] : ['Meses restantes para o aporte', int('mesesRestantesAporte')],
+                ['Salário CLT mensal', clt ? formatBRL(clt.salarioMensal) : 'Sem CLT'],
+                ['Meses de salário', clt ? clt.meses : '—'],
+                ['PGBL em folha por mês', clt ? formatBRL(clt.basicaMensal) : '—'],
+                ['Meses em folha', clt ? clt.mesesBasica : '—'],
+                ['Outros rendimentos tributáveis', clt ? formatBRL(clt.outrosTributaveis) : '—'],
+                ['Aportes avulsos já feitos', formatBRL(entrada.aportesFeitos)],
+                modo === 'declarar' ? ['Imposto já retido', formatBRL(entrada.impostoRetido)] : ['Meses para o aporte', entrada.mesesRestantes],
                 [inssInformado === null ? 'INSS no ano (calculado)' : 'INSS no ano (informado)', formatBRL(deducoes.inss)]
             ];
-
-            const saudePago = parseFloat(document.getElementById('saudePago').value) || 0;
-            if (saudePago > 0) items.push(
-                ['Saúde: total pago', formatBRL(saudePago)],
-                ['Saúde: total reembolsado', money('saudeReembolsado')]
-            );
-
-            const doacoesFeitas = parseFloat(document.getElementById('doacoesFeitas').value) || 0;
-            if (doacoesFeitas > 0) items.push(['Já doado durante o ano', formatBRL(doacoesFeitas)]);
-            const educacaoTitular = parseFloat(document.getElementById('educacaoTitular').value) || 0;
-            if (educacaoTitular > 0) items.push(['Educação do titular', formatBRL(educacaoTitular)]);
-            dependentes.forEach((dependente, i) => items.push(
+            if (saude.pago > 0) items.push(['Saúde: total pago', formatBRL(saude.pago)], ['Saúde: total reembolsado', formatBRL(saude.reembolsado)]);
+            if (entrada.doacoesFeitas > 0) items.push(['Já doado durante o ano', formatBRL(entrada.doacoesFeitas)]);
+            if (entrada.educacaoTitular > 0) items.push(['Educação do titular', formatBRL(entrada.educacaoTitular)]);
+            entrada.dependentes.forEach((dependente, i) => items.push(
                 [`Dependente ${i + 1}`, dependente.nome],
                 ['Educação do dependente', formatBRL(dependente.educacao)],
                 ['Renda tributável do dependente', formatBRL(dependente.renda)]
             ));
+            entrada.empresas.forEach((empresa, i) => items.push(
+                [`Empresa ${i + 1}`, empresa.nome],
+                ['Pró-labore mensal', formatBRL(empresa.proLaboreMensal)],
+                ['Meses de pró-labore', empresa.mesesProLabore],
+                ['Lucro isento mensal', formatBRL(empresa.lucroMensal)],
+                ['Custo líquido do pró-labore', formatBRL(empresas[i].custo.liquido)]
+            ));
 
-            pjList.forEach(function (pj, i) {
-                items.push(
-                    ['CNPJ ' + (i + 1), pj.nome],
-                    ['Pró-labore mensal', formatBRL(pj.proLaboreMensal)],
-                    ['Meses de pró-labore', pj.mesesProLabore],
-                    ['Lucro isento mensal', formatBRL(pj.lucroIsentoMensal)],
-                    ['Custo líquido do pró-labore', formatBRL(empresas[i].custo.liquido)]
-                );
-            });
-
-            document.getElementById('printPremissasGrid').innerHTML = items.map(function (item) {
-                return '<div class="print-item"><span>' + escPrint(item[0]) + '</span><strong>' + escPrint(item[1]) + '</strong></div>';
-            }).join('');
-            document.getElementById('printData').textContent = 'Gerado em ' + new Date().toLocaleDateString('pt-BR');
+            no('printPremissasGrid').innerHTML = items.map(([rotulo, valor]) =>
+                `<div><span>${escPrint(rotulo)}</span><strong>${escPrint(valor)}</strong></div>`).join('');
+            escrever('printData', `Gerado em ${new Date().toLocaleDateString('pt-BR')}`);
         }
 
         // Inicialização
         window.addEventListener('beforeprint', recalculateAll);
-        window.onload = function () {
-            lucide.createIcons();
-            restaurarExemplo();
+        window.onload = () => {
+            prepararCampos();
+            preencherEntrada(EXEMPLO);
         };
     </script>
 
