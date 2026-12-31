@@ -51,6 +51,25 @@
         }, 0);
     }
 
+    // Estimativa do imposto retido no ano: cada fonte pagadora retém sozinha, mês a mês, sem somar as outras.
+    // Fica de fora o que a página não sabe: 13º e dependentes informados à empresa.
+    function retencaoAnual(clt, empresas, regras) {
+        const { mensal, inss } = regras;
+        const retido = (renda, deducoes) => calcularImposto(renda - Math.max(deducoes, mensal.descontoSimplificado), renda, mensal);
+        const mesesDeOutros = clt.meses || 12;
+        return doAno((mes) => {
+            const salario = mes <= clt.meses ? clt.salarioMensal : 0;
+            const outros = mes <= mesesDeOutros ? clt.outrosTributaveis / mesesDeOutros : 0;
+            const basica = mes <= clt.mesesBasica ? clt.basicaMensal : 0;
+            let espaco = Math.max(0, inss.tetoMensal - salario);
+            return empresas.filter((empresa) => mes <= empresa.meses).reduce((total, { proLaboreMensal }) => {
+                const contribuicao = Math.min(proLaboreMensal, espaco);
+                espaco -= contribuicao;
+                return total + retido(proLaboreMensal, contribuicao * inss.proLabore);
+            }, retido(salario + outros, inssDoSalario(salario, regras) + basica));
+        }).reduce((total, valor) => total + valor, 0);
+    }
+
     function distribuirRenda(clt, empresas) {
         return doAno((mes) => ({
             salario: mes <= clt.meses ? clt.salarioMensal : 0,
@@ -63,10 +82,11 @@
         return { simplificada, completa, modelo, imposto: modelo === 'completa' ? completa : simplificada };
     }
 
+    const descontoSimplificado = (tributavel, { simplificada }) => Math.min(tributavel * simplificada.percentual, simplificada.limite);
+
     // Imposto nos dois modelos de declaração; vale o menor.
     function apurar(tributavel, deducoes, regras) {
-        const { percentual, limite } = regras.simplificada;
-        const simplificada = calcularImposto(tributavel - Math.min(tributavel * percentual, limite), tributavel, regras);
+        const simplificada = calcularImposto(tributavel - descontoSimplificado(tributavel, regras), tributavel, regras);
         const completa = calcularImposto(tributavel - deducoes, tributavel, regras);
         return escolherModelo(simplificada, completa);
     }
@@ -146,6 +166,24 @@
         const { declaracao, destinacao } = destinar(comAporte, entrada.doacoesFeitas ?? 0, regras);
         const doAporte = hoje.imposto - comAporte.imposto;
 
+        // Quanto cada dedução tira da base e do imposto da completa, uma depois da outra: as partes somam o total.
+        let deduzido = 0;
+        const itens = [
+            ['inss', inss], ['pgbl', deduzidoHoje], ['saude', saude], ['educacao', educacao],
+            ['dependentes', deducaoDependentes], ['aporte', falta]
+        ].map(([chave, valor]) => {
+            const antes = calcularImposto(tributavel - deduzido, tributavel, regras);
+            deduzido += valor;
+            return { chave, valor, imposto: antes - calcularImposto(tributavel - deduzido, tributavel, regras) };
+        });
+
+        const retidoCalculado = retencaoAnual(clt, empresas, regras);
+        // Planos antigos guardam `impostoRetido`, em que zero queria dizer "não preenchido".
+        const retido = entrada.retidoInformado ?? (entrada.impostoRetido || retidoCalculado);
+        const semAporte = destinar(hoje, entrada.doacoesFeitas ?? 0, regras).declaracao;
+        const desconto = descontoSimplificado(tributavel, regras);
+        const deducoesTotais = inss + previdencia + outrasDeducoes;
+
         // Quanto custa o pró-labore de uma empresa, mantido todo o resto.
         function custoDoProLabore(empresa) {
             const outras = empresas.filter((outra) => outra !== empresa);
@@ -196,10 +234,12 @@
                 percentualDaRenda,
                 reduzImposto: doAporte > CENTAVO
             },
-            deducoes: { inss, inssCalculado, previdencia, saude, educacao, dependentes: deducaoDependentes, total: inss + previdencia + outrasDeducoes },
-            declaracao,
+            deducoes: { inss, inssCalculado, previdencia, saude, educacao, dependentes: deducaoDependentes, total: deducoesTotais, itens },
+            declaracao: { ...declaracao, desconto, base: Math.max(0, tributavel - (declaracao.modelo === 'completa' ? deducoesTotais : desconto)) },
+            retido: { valor: retido, calculado: retidoCalculado },
             destinacao,
-            acerto: (entrada.impostoRetido ?? 0) - declaracao.imposto, // positivo: a restituir; negativo: a pagar
+            acerto: retido - declaracao.imposto, // positivo: a restituir; negativo: a pagar
+            semAporte: { acerto: retido - semAporte.imposto, modelo: semAporte.modelo },
             economia: {
                 total: comAporte.simplificada - comAporte.imposto,
                 garantida: hoje.simplificada - hoje.imposto,
@@ -213,7 +253,20 @@
         };
     }
 
-    const api = { calcular, regrasDoAno };
+    // Resultado de um plano fechado, como foi guardado. O que ainda não existia no fechamento é completado
+    // com as regras guardadas, sem mudar nenhum valor daquele momento.
+    function resultadoGuardado(entrada, { regras, resultado }, ano) {
+        if (resultado.retido) return resultado;
+        const completo = calcular({ retidoInformado: entrada.impostoRetido ?? 0, ...entrada }, { ...regrasDoAno(ano), ...regras });
+        return {
+            ...completo,
+            ...resultado,
+            deducoes: { ...completo.deducoes, ...resultado.deducoes },
+            declaracao: { ...completo.declaracao, ...resultado.declaracao }
+        };
+    }
+
+    const api = { calcular, regrasDoAno, resultadoGuardado };
     if (emNode) module.exports = api;
     else raiz.Calculo = api;
 })(typeof self !== 'undefined' ? self : globalThis);

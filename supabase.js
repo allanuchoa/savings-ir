@@ -18,5 +18,17 @@ function getSupabaseClient() {
   return supabaseClientInstance;
 }
 
-// // Inicializa a instância global
-// const supabase = getSupabaseClient();
+// O bridge do portal também cria um cliente, com a mesma sessão. Dois clientes na mesma sessão disputam a
+// renovação do login (aviso "Multiple GoTrueClient instances"), então ele recebe o que já existe.
+if (window.supabase) {
+  const criarCliente = window.supabase.createClient;
+  window.supabase = {
+    ...window.supabase,
+    createClient: (url, chave, opcoes) => {
+      const mesmaSessao = supabaseClientInstance && url === CONFIG.SUPABASE_URL
+        && opcoes?.auth?.storageKey === `sb-${CONFIG.SUPABASE_PROJECT_ID}-auth-token`;
+      return mesmaSessao ? supabaseClientInstance : criarCliente(url, chave, opcoes);
+    }
+  };
+  getSupabaseClient();
+}

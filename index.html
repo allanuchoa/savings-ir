@@ -22,7 +22,6 @@
         <symbol id="i-arquivo" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 18v-6M9 15l3 3 3-3"/></symbol>
         <symbol id="i-volta" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
         <symbol id="i-mais" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
-        <symbol id="i-trend" viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
         <symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
         <symbol id="i-alvo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
         <symbol id="i-recibo" viewBox="0 0 24 24"><path d="M5 2v20l2.5-1.5L10 22l2-1.5L14 22l2.5-1.5L19 22V2l-2.5 1.5L14 2l-2 1.5L10 2 7.5 3.5zM9 8h6M9 12h6"/></symbol>
@@ -79,7 +78,7 @@
                     <span id="planoAvatar" class="avatar" aria-hidden="true"></span>
                     <div>
                         <h1 id="planoTitulo"></h1>
-                        <p id="planoEstado" class="estado" role="status"></p>
+                        <p id="planoEstado" class="estado"></p>
                     </div>
                 </div>
                 <div class="acoes">
@@ -112,10 +111,10 @@
         <p id="avisoLucros" class="aviso" role="status" hidden></p>
 
         <section class="kpis" aria-label="Resultado">
-            <div class="kpi kpi-rosa so-planejar">
-                <div class="kpi-titulo">Você economiza<svg class="icone" aria-hidden="true"><use href="#i-trend"/></svg></div>
-                <div id="kpiEconomiaTotal" class="kpi-valor valor"></div>
-                <div class="kpi-pe"><strong><svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg><span data-modelo></span></strong><span id="kpiEconomiaExtra"></span></div>
+            <div id="cardAcerto" class="kpi">
+                <div class="kpi-titulo"><span id="kpiAcertoRotulo"></span><svg class="icone" aria-hidden="true"><use href="#i-recibo"/></svg></div>
+                <div id="kpiAcerto" class="kpi-valor valor"></div>
+                <div id="kpiAcertoNota"></div>
             </div>
             <div class="kpi kpi-amarelo so-planejar">
                 <div class="kpi-titulo">Aporte em PGBL<svg class="icone" aria-hidden="true"><use href="#i-alvo"/></svg></div>
@@ -123,15 +122,10 @@
                 <div id="kpiMedidor" class="medidor" role="img"><div></div></div>
                 <div id="kpiParcelaMensal"></div>
             </div>
-            <div class="kpi kpi-rosa so-declarar">
-                <div class="kpi-titulo"><span id="kpiAcertoRotulo"></span><svg class="icone" aria-hidden="true"><use href="#i-trend"/></svg></div>
-                <div id="kpiAcerto" class="kpi-valor valor"></div>
-                <div class="kpi-pe"><strong><svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg><span data-modelo></span></strong></div>
-            </div>
             <div class="kpi kpi-amarelo so-declarar">
-                <div class="kpi-titulo">Imposto do ano<svg class="icone" aria-hidden="true"><use href="#i-recibo"/></svg></div>
-                <div id="kpiImposto" class="kpi-valor valor"></div>
-                <div id="kpiRetido"></div>
+                <div class="kpi-titulo">Declaração a entregar<svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg></div>
+                <div id="kpiModelo" class="kpi-valor"></div>
+                <div id="kpiModeloNota"></div>
             </div>
             <div class="kpi">
                 <div class="kpi-titulo"><span id="kpiDoarRotulo"></span><svg class="icone" aria-hidden="true"><use href="#i-presente"/></svg></div>
@@ -156,7 +150,7 @@
                         <button type="button" id="btnRestaurar" class="botao botao-texto so-rapido" onclick="limparOuRestaurar()"></button>
                     </div>
 
-                    <details id="grupoSalario" name="seu-ano" class="grupo" style="--cor: var(--salario)" open>
+                    <details id="grupoSalario" class="grupo" style="--cor: var(--salario)" open>
                         <summary>
                             <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-mala"/></svg></span>
                             <span>Salário</span><span id="resSalario" class="grupo-valor valor"></span>
@@ -176,7 +170,7 @@
                         </div>
                     </details>
 
-                    <details id="grupoEmpresas" name="seu-ano" class="grupo" style="--cor: var(--empresas)">
+                    <details id="grupoEmpresas" class="grupo" style="--cor: var(--empresas)">
                         <summary>
                             <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-predio"/></svg></span>
                             <span>Empresas</span><span id="resEmpresas" class="grupo-valor valor"></span>
@@ -197,7 +191,7 @@
                         </div>
                     </details>
 
-                    <details id="grupoPgbl" name="seu-ano" class="grupo" style="--cor: var(--pgbl)">
+                    <details id="grupoPgbl" class="grupo" style="--cor: var(--pgbl)">
                         <summary>
                             <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg></span>
                             <span>PGBL</span><span id="resPgbl" class="grupo-valor valor"></span>
@@ -216,7 +210,7 @@
                         </div>
                     </details>
 
-                    <details id="grupoSaude" name="seu-ano" class="grupo" style="--cor: var(--saude)">
+                    <details id="grupoSaude" class="grupo" style="--cor: var(--saude)">
                         <summary>
                             <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-coracao"/></svg></span>
                             <span>Saúde</span><span id="resSaude" class="grupo-valor valor"></span>
@@ -234,7 +228,7 @@
                         </div>
                     </details>
 
-                    <details id="grupoFamilia" name="seu-ano" class="grupo" style="--cor: var(--familia)">
+                    <details id="grupoFamilia" class="grupo" style="--cor: var(--familia)">
                         <summary>
                             <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-gente"/></svg></span>
                             <span>Família e educação</span><span id="resFamilia" class="grupo-valor valor"></span>
@@ -253,7 +247,7 @@
                         </div>
                     </details>
 
-                    <details id="grupoDoacoes" name="seu-ano" class="grupo" style="--cor: var(--doacoes)">
+                    <details id="grupoDoacoes" class="grupo" style="--cor: var(--doacoes)">
                         <summary>
                             <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-presente"/></svg></span>
                             <span>Doações</span><span id="resDoacoes" class="grupo-valor valor"></span>
@@ -270,7 +264,7 @@
                         </div>
                     </details>
 
-                    <details id="grupoRetido" name="seu-ano" class="grupo so-declarar" style="--cor: var(--retido)">
+                    <details id="grupoRetido" class="grupo" style="--cor: var(--retido)">
                         <summary>
                             <span class="grupo-icone"><svg class="icone" aria-hidden="true"><use href="#i-recibo"/></svg></span>
                             <span>Imposto retido</span><span id="resRetido" class="grupo-valor valor"></span>
@@ -278,9 +272,14 @@
                         </summary>
                         <div class="grupo-corpo">
                             <div class="campos">
-                                <div class="campo"><label for="impostoRetido">Imposto já retido</label><input type="text" id="impostoRetido" data-dinheiro oninput="recalculateAll()"></div>
+                                <div class="campo"><label for="impostoRetido">Imposto já retido no ano</label><input type="text" id="impostoRetido" data-dinheiro oninput="informarRetido(this.value)"></div>
                             </div>
-                            <p class="nota">Some os informes de todas as fontes, sem o 13º.</p>
+                            <p id="retidoOrigem" class="nota"></p>
+                            <button type="button" id="btnRetidoCalculado" class="botao botao-texto so-aberto" hidden onclick="usarRetidoCalculado()">Usar o calculado</button>
+                            <details class="ajuda">
+                                <summary>Como é calculado?</summary>
+                                <p>É uma estimativa, mês a mês, com a tabela da fonte: o salário e o pró-labore de cada empresa têm retenção separada. Não conta o 13º nem os dependentes informados à empresa. Para o valor exato, some o imposto retido de todos os informes de rendimentos.</p>
+                            </details>
                         </div>
                     </details>
                 </section>
@@ -288,7 +287,7 @@
 
                 <section id="cardDemonstrativo" class="cartao" aria-labelledby="tituloDemonstrativo">
                     <div class="cartao-topo">
-                        <svg class="icone" aria-hidden="true" style="color: #ff7ad1"><use href="#i-recibo"/></svg>
+                        <svg class="icone" aria-hidden="true" style="color: var(--verde)"><use href="#i-recibo"/></svg>
                         <h2 id="tituloDemonstrativo">Demonstrativo consolidado IRPF</h2>
                         <span class="nota print-hide">Ano-calendário <span data-ano></span></span>
                     </div>
@@ -305,7 +304,7 @@
                         <div><dt>Contribuições a efetuar<small>até 31/12</small></dt><dd id="memFaltaAportar" class="valor"></dd></div>
                         <div><dt id="memTextoParcela"></dt><dd id="memValorParcela" class="valor"></dd></div>
                     </dl>
-                    <dl id="boxEconomia" class="bloco bloco-rosa">
+                    <dl id="boxEconomia" class="bloco bloco-roxo">
                         <div><dt>Economia total de IR<small>em relação à simplificada</small></dt><dd id="memEconomiaTotal" class="valor"></dd></div>
                         <div class="so-planejar"><dt>Já garantido, sem novo aporte</dt><dd id="memEcoJaGarantida" class="valor"></dd></div>
                         <div class="so-planejar"><dt>Ganho extra com o aporte</dt><dd id="memEcoIncremental" class="valor"></dd></div>
@@ -316,18 +315,40 @@
             <div class="coluna">
                 <section id="cardImposto" class="cartao" aria-labelledby="tituloImposto">
                     <div class="cartao-topo">
-                        <svg class="icone" aria-hidden="true" style="color: #ff7ad1"><use href="#i-balanca"/></svg>
-                        <h2 id="tituloImposto">Imposto do ano</h2>
+                        <svg class="icone" aria-hidden="true" style="color: var(--verde)"><use href="#i-balanca"/></svg>
+                        <h2 id="tituloImposto">Da renda à restituição</h2>
                     </div>
-                    <div class="modelos">
-                        <div id="compBoxCompleta" class="modelo">Completa<svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg><strong id="compCompleta" class="valor"></strong></div>
-                        <div id="compBoxSimplificada" class="modelo">Simplificada<svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg><strong id="compSimplificada" class="valor"></strong></div>
-                    </div>
-                    <p id="compStatusBadge" class="frase"></p>
-                    <div class="deducoes">
-                        <div class="deducoes-topo"><h3>Deduções</h3><strong id="compSomaDeducoes" class="valor"></strong></div>
+                    <dl class="conta">
+                        <div><dt>Renda tributável</dt><dd id="resRenda" class="valor"></dd></div>
+                        <div data-sinal="−"><dt id="resDescontoRotulo"></dt><dd id="resDesconto" class="valor"></dd></div>
+                        <div class="conta-total"><dt>Base de cálculo<small>o imposto incide sobre este valor</small></dt><dd id="resBase" class="valor"></dd></div>
+                        <div><dt>Imposto já retido na fonte<small id="resRetidoOrigem"></small></dt><dd id="resRetidoValor" class="valor"></dd></div>
+                        <div data-sinal="−"><dt>Imposto do ano<small id="resImpostoNota"></small></dt><dd id="resImposto" class="valor"></dd></div>
+                    </dl>
+                    <dl id="boxAcerto" class="bloco">
+                        <div><dt id="resAcertoRotulo"></dt><dd id="resAcerto" class="valor"></dd></div>
+                        <div id="resSemAporteLinha"><dt id="resSemAporteRotulo"></dt><dd id="resSemAporte" class="valor"></dd></div>
+                        <div id="resDoAporteLinha"><dt>Diferença que o aporte faz</dt><dd id="resDoAporte" class="valor"></dd></div>
+                    </dl>
+
+                    <div class="secao">
+                        <h3>O que cada dedução faz</h3>
                         <div id="compBarra" class="pilha" aria-hidden="true"></div>
-                        <dl id="compDeducoes" class="valores"></dl>
+                        <table id="compDeducoes" class="deducoes">
+                            <thead><tr><th scope="col">Dedução</th><th scope="col">Reduz a base</th><th scope="col">Reduz o imposto</th></tr></thead>
+                            <tbody id="compDeducoesLinhas"></tbody>
+                            <tfoot><tr><th scope="row">Total</th><td id="compSomaDeducoes"></td><td id="compSomaImposto"></td></tr></tfoot>
+                        </table>
+                        <p id="compSemUso" class="frase" hidden></p>
+                    </div>
+
+                    <div class="secao">
+                        <h3>Qual declaração entregar</h3>
+                        <dl class="valores">
+                            <div id="compLinhaCompleta"><dt>Imposto na completa</dt><dd id="compCompleta" class="valor"></dd></div>
+                            <div id="compLinhaSimplificada"><dt>Imposto na simplificada</dt><dd id="compSimplificada" class="valor"></dd></div>
+                        </dl>
+                        <p id="compStatusBadge" class="frase"></p>
                     </div>
                 </section>
 
@@ -424,7 +445,7 @@
             <p id="dialogoErro" role="alert" hidden></p>
             <div class="dialogo-acoes">
                 <button type="button" id="dialogoCancelar" class="botao">Cancelar</button>
-                <button type="submit" class="botao botao-principal">Criar plano</button>
+                <button type="submit" id="dialogoCriar" class="botao botao-principal">Criar plano</button>
             </div>
         </form>
     </dialog>
@@ -453,6 +474,7 @@
         let modo = 'planejar'; // 'declarar' só existe nos planos
         let fechamento = null; // { em, resultado, regras } de um plano fechado, mostrado sem recalcular
         let inssInformado = null; // null = usar o INSS calculado
+        let retidoInformado = null; // null = usar o imposto retido calculado
 
         const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
         const no = (id) => document.getElementById(id);
@@ -644,7 +666,7 @@
             educacaoTitular: 0,
             dependentes: [],
             doacoesFeitas: 0,
-            impostoRetido: 0
+            retidoInformado: null
         };
 
         const ENTRADA_VAZIA = { ...EXEMPLO, clt: { ...EXEMPLO.clt, salarioMensal: 0 } };
@@ -654,14 +676,15 @@
             anoDaTela = ano ?? Calculo.regrasDoAno(Infinity).ano;
         }
 
-        // Um assunto aberto por vez; o navegador fecha os outros quando reconhece `name` em <details>
-        function abrirGrupo(id) {
+        // Ao trocar de plano, só um assunto começa aberto. Depois, cada um abre e fecha sozinho:
+        // fechar os outros mudaria a página de lugar durante a leitura.
+        function abrirSoGrupo(id) {
             document.querySelectorAll('.grupo').forEach((grupo) => { grupo.open = grupo.id === id; });
         }
 
         function definirModo(novo) {
             modo = novo;
-            abrirGrupo(novo === 'declarar' ? 'grupoRetido' : 'grupoSalario');
+            if (novo === 'declarar') no('grupoRetido').open = true;
             recalculateAll();
         }
 
@@ -690,7 +713,9 @@
             dinheiro('saudeReembolsado', entrada.saude.reembolsado);
             dinheiro('educacaoTitular', entrada.educacaoTitular);
             dinheiro('doacoesFeitas', entrada.doacoesFeitas);
-            dinheiro('impostoRetido', entrada.impostoRetido);
+            // Planos antigos guardam `impostoRetido`; zero queria dizer "não preenchido", menos no plano já fechado
+            retidoInformado = entrada.retidoInformado ?? (entrada.impostoRetido || (fechado && !fechado.resultado.retido ? 0 : null));
+            no('impostoRetido').value = retidoInformado === null ? '' : formatNumberBR(retidoInformado);
 
             modo = entrada.modo;
             inssInformado = entrada.inssInformado;
@@ -705,7 +730,7 @@
                 lucroIsentoMensal: empresa.lucroMensal
             }));
             renderPJList();
-            abrirGrupo(fechado ? null : modo === 'declarar' ? 'grupoRetido' : 'grupoSalario');
+            abrirSoGrupo(fechado ? null : modo === 'declarar' ? 'grupoRetido' : 'grupoSalario');
             recalculateAll();
         }
 
@@ -736,7 +761,7 @@
                 educacaoTitular: numero('educacaoTitular'),
                 dependentes: dependentes.map(({ nome, educacao, renda }) => ({ nome, educacao, renda })),
                 doacoesFeitas: numero('doacoesFeitas'),
-                impostoRetido: numero('impostoRetido')
+                retidoInformado
             };
         }
 
@@ -750,6 +775,16 @@
             informarInss('');
         }
 
+        function informarRetido(valor) {
+            retidoInformado = /\d/.test(valor) ? lerNumero(valor) : null;
+            recalculateAll();
+        }
+
+        function usarRetidoCalculado() {
+            no('impostoRetido').value = '';
+            informarRetido('');
+        }
+
         // ---------- Resultado ----------
 
         // Calcula e atualiza a tela
@@ -758,8 +793,8 @@
             ['cltInputsContainer', 'cltPgblContainer'].forEach((id) => { no(id).hidden = entrada.clt === null; });
 
             const regras = fechamento?.regras ?? Calculo.regrasDoAno(anoDaTela);
-            const resultado = fechamento?.resultado ?? Calculo.calcular(entrada, regras);
-            const { renda, empresas, pgbl, deducoes, economia, declaracao, destinacao, alertas, cronograma } = resultado;
+            const resultado = fechamento ? Calculo.resultadoGuardado(entrada, fechamento, anoDaTela) : Calculo.calcular(entrada, regras);
+            const { renda, empresas, pgbl, deducoes, declaracao, destinacao, cronograma } = resultado;
 
             document.querySelectorAll('[data-ano]').forEach((campo) => { campo.textContent = anoDaTela; });
             document.body.classList.toggle('modo-declarar', modo === 'declarar');
@@ -771,9 +806,11 @@
             renderPJListSummary(renda.proLabore, pgbl.aumentoPorProLabore, renda.lucros);
             renderDependentesEfeito(resultado.dependentes);
             renderInss(deducoes);
+            renderRetido(resultado.retido);
             renderResumoDosGrupos(entrada, resultado);
 
-            renderKpis(entrada, resultado);
+            renderKpis(resultado);
+            renderCaminho(resultado);
             renderAvisos(resultado, regras);
             renderDemonstrativo(resultado);
             renderComparador(resultado);
@@ -795,27 +832,48 @@
             no('btnInssCalculado').hidden = !informado;
         }
 
-        function renderResumoDosGrupos(entrada, { renda, pgbl, deducoes }) {
+        function renderRetido({ calculado }) {
+            const informado = retidoInformado !== null;
+            no('impostoRetido').placeholder = formatNumberBR(calculado);
+            escrever('retidoOrigem', informado
+                ? `Calculado: ${formatBRL(calculado)}.`
+                : 'Calculado pelo salário e pelo pró-labore. Troque pela soma dos informes, sem o 13º.');
+            no('btnRetidoCalculado').hidden = !informado;
+        }
+
+        function renderResumoDosGrupos(entrada, { renda, pgbl, deducoes, retido }) {
             escrever('resSalario', entrada.clt ? ouTraco(entrada.clt.salarioMensal) : 'Sem CLT');
             escrever('resEmpresas', ouTraco(renda.proLabore));
             escrever('resPgbl', ouTraco(pgbl.jaAportado));
             escrever('resSaude', ouTraco(deducoes.saude));
             escrever('resFamilia', ouTraco(deducoes.educacao + deducoes.dependentes));
             escrever('resDoacoes', ouTraco(entrada.doacoesFeitas));
-            escrever('resRetido', ouTraco(entrada.impostoRetido));
+            escrever('resRetido', ouTraco(retido.valor));
         }
 
-        function renderKpis(entrada, { renda, pgbl, economia, declaracao, destinacao, acerto }) {
+        // Nome do resultado do ano: positivo é restituição, negativo é imposto a pagar
+        function rotuloDoAcerto(acerto, modo) {
+            if (modo === 'declarar') return acerto >= 0 ? 'A restituir' : 'A pagar';
+            return acerto >= 0 ? 'Restituição prevista' : 'A pagar, previsto';
+        }
+
+        function renderKpis({ renda, pgbl, acerto, semAporte, declaracao, destinacao }) {
             const declarar = modo === 'declarar';
             const vazia = renda.tributavel === 0;
             const completa = declaracao.modelo === 'completa';
-            document.querySelectorAll('[data-modelo]').forEach((campo) => {
-                campo.textContent = vazia ? 'Comece pela renda'
-                    : fechamento ? `Declaração ${declaracao.modelo} entregue` : `Entregue a ${declaracao.modelo}`;
-            });
+            const doAporte = acerto - semAporte.acerto;
 
-            escrever('kpiEconomiaTotal', formatBRL(economia.total));
-            escrever('kpiEconomiaExtra', pgbl.reduzImposto ? `${formatBRL(economia.doAporte)} vêm do aporte` : '');
+            const rotulo = rotuloDoAcerto(acerto, modo);
+            no('cardAcerto').className = `kpi ${acerto >= 0 ? 'kpi-verde' : 'kpi-coral'}`;
+            escrever('kpiAcertoRotulo', rotulo);
+            escrever('kpiAcerto', formatBRL(Math.abs(acerto)));
+            escrever('kpiAcertoNota', vazia ? 'Comece pela renda'
+                : declarar ? `Imposto do ano: ${formatBRL(declaracao.imposto)}`
+                    : doAporte > 0.005 ? `O aporte melhora em ${formatBRL(doAporte)}` : `Entregue a ${declaracao.modelo}`);
+
+            escrever('kpiModelo', vazia ? '—' : completa ? 'Completa' : 'Simplificada');
+            escrever('kpiModeloNota', vazia ? '' : fechamento ? 'entregue'
+                : `${formatBRL(Math.abs(declaracao.simplificada - declaracao.completa))} a menos de imposto`);
 
             escrever('kpiAporteFaltante', formatBRL(pgbl.falta));
             const parcelas = pgbl.mesesRestantes > 1 ? `${pgbl.mesesRestantes}× ${formatBRL(pgbl.parcelaMensal)} · ` : '';
@@ -825,17 +883,35 @@
             no('kpiMedidor').setAttribute('aria-label', `Já aportado ${formatBRL(pgbl.jaAportado)} de ${formatBRL(pgbl.teto)}`);
             no('kpiMedidor').firstElementChild.style.width = `${pgbl.teto ? Math.min(100, pgbl.jaAportado / pgbl.teto * 100) : 0}%`;
 
-            escrever('kpiAcertoRotulo', acerto >= 0 ? 'A restituir' : 'A pagar');
-            escrever('kpiAcerto', formatBRL(Math.abs(acerto)));
-            escrever('kpiImposto', formatBRL(declaracao.imposto));
-            escrever('kpiRetido', `Já retido: ${formatBRL(entrada.impostoRetido)}`);
-
             escrever('kpiDoarRotulo', declarar ? 'Pode destinar' : 'Pode doar');
             escrever('kpiDoar', formatBRL(declarar ? destinacao.disponivelPorFundo : destinacao.disponivel));
             escrever('kpiDoarNota', !completa ? 'só na completa' : declarar ? 'por fundo, na declaração' : 'opcional · até 31/12');
 
-            escrever('fixoRotulo', declarar ? no('kpiAcertoRotulo').textContent : 'Você economiza');
-            escrever('fixoValor', no(declarar ? 'kpiAcerto' : 'kpiEconomiaTotal').textContent);
+            escrever('fixoRotulo', rotulo);
+            escrever('fixoValor', no('kpiAcerto').textContent);
+        }
+
+        // A conta inteira, da renda ao valor que volta ou falta pagar
+        function renderCaminho({ renda, pgbl, deducoes, declaracao, destinacao, retido, acerto, semAporte }) {
+            const completa = declaracao.modelo === 'completa';
+            const comSinal = (valor) => `${rotuloDoAcerto(valor, 'declarar')} ${formatBRL(Math.abs(valor))}`;
+            escrever('resRenda', formatBRL(renda.tributavel));
+            escrever('resDescontoRotulo', completa ? 'Suas deduções' : 'Desconto padrão da simplificada');
+            escrever('resDesconto', formatBRL(completa ? deducoes.total : declaracao.desconto));
+            escrever('resBase', formatBRL(declaracao.base));
+            escrever('resRetidoOrigem', retidoInformado === null ? 'estimado pelo salário e pró-labore' : 'informado por você');
+            escrever('resRetidoValor', formatBRL(retido.valor));
+            escrever('resImpostoNota', `na ${declaracao.modelo}${destinacao.aproveitada > 0 ? `, já sem ${formatBRL(destinacao.aproveitada)} de doações` : ''}`);
+            escrever('resImposto', formatBRL(declaracao.imposto));
+
+            no('boxAcerto').className = `bloco ${acerto >= 0 ? 'bloco-verde' : 'bloco-coral'}`;
+            escrever('resAcertoRotulo', rotuloDoAcerto(acerto, modo));
+            escrever('resAcerto', formatBRL(Math.abs(acerto)));
+            const comparar = pgbl.falta > 0.005 && acerto - semAporte.acerto > 0.005;
+            no('resSemAporteLinha').hidden = no('resDoAporteLinha').hidden = !comparar;
+            escrever('resSemAporteRotulo', `Sem o aporte em PGBL${semAporte.modelo === declaracao.modelo ? '' : `, na ${semAporte.modelo}`}`);
+            escrever('resSemAporte', comSinal(semAporte.acerto));
+            escrever('resDoAporte', `+ ${formatBRL(acerto - semAporte.acerto)}`);
         }
 
         function mostrarAviso(id, texto) {
@@ -883,31 +959,40 @@
             escrever('memEcoIncremental', `+ ${formatBRL(economia.doAporte)}`);
         }
 
-        // Declaração completa ou simplificada, e de onde vêm as deduções
-        function renderComparador({ renda, pgbl, deducoes, declaracao, destinacao }) {
-            const falta = modo === 'declarar' ? 0 : pgbl.falta;
-            const partes = [
-                [inssInformado === null ? 'INSS' : 'INSS, informado', deducoes.inss, '--g-inss'],
-                ['PGBL', deducoes.previdencia - falta, '--g-pgbl'],
-                ['PGBL a aportar', falta, '--g-aporte'],
-                ['Saúde, sem o reembolsado', deducoes.saude, '--g-saude'],
-                ['Dependentes', deducoes.dependentes, '--g-dependentes'],
-                ['Educação', deducoes.educacao, '--g-educacao']
-            ].filter(([, valor]) => valor > 0.005);
-            no('compBarra').innerHTML = partes.map(([rotulo, valor, cor]) =>
-                `<div style="--cor: var(${cor}); width: ${valor / deducoes.total * 100}%" title="${rotulo}: ${formatBRL(valor)}"></div>`).join('');
-            no('compDeducoes').innerHTML = partes.map(([rotulo, valor, cor]) => linhaDeValor([rotulo, formatBRL(valor), cor])).join('');
-            escrever('compSomaDeducoes', formatBRL(deducoes.total));
-            escrever('compCompleta', formatBRL(declaracao.completa));
-            escrever('compSimplificada', formatBRL(declaracao.simplificada));
+        const DEDUCOES = {
+            inss: ['INSS', '--g-inss'],
+            pgbl: ['PGBL já feito', '--g-pgbl'],
+            aporte: ['PGBL a aportar', '--g-aporte'],
+            saude: ['Saúde, sem o reembolsado', '--g-saude'],
+            educacao: ['Educação', '--g-educacao'],
+            dependentes: ['Dependentes', '--g-dependentes']
+        };
 
+        // Quanto cada dedução tira da base e do imposto, e a comparação entre os modelos
+        function renderComparador({ renda, deducoes, declaracao, acerto, semAporte }) {
             const vazia = renda.tributavel === 0;
             const completa = declaracao.modelo === 'completa';
-            no('compBoxCompleta').classList.toggle('modelo-melhor', completa && !vazia);
-            no('compBoxSimplificada').classList.toggle('modelo-melhor', !completa && !vazia);
+            const itens = deducoes.itens.filter(({ valor }) => valor > 0.005);
+            no('compBarra').innerHTML = itens.map(({ chave, valor }) =>
+                `<div style="--cor: var(${DEDUCOES[chave][1]}); width: ${valor / deducoes.total * 100}%" title="${DEDUCOES[chave][0]}: ${formatBRL(valor)}"></div>`).join('');
+            no('compDeducoesLinhas').innerHTML = itens.map(({ chave, valor, imposto }) => `
+                <tr><th scope="row"><span class="ponto" style="--cor: var(${DEDUCOES[chave][1]})"></span>${DEDUCOES[chave][0]}</th>
+                <td>${formatNumberBR(valor)}</td><td>${completa ? formatNumberBR(imposto) : '—'}</td></tr>`).join('');
+            escrever('compSomaDeducoes', formatNumberBR(deducoes.total));
+            escrever('compSomaImposto', completa ? formatNumberBR(deducoes.itens.reduce((total, { imposto }) => total + imposto, 0)) : '—');
+            const aporteMudaModelo = completa && semAporte.modelo === 'simplificada';
+            no('compSemUso').hidden = vazia || (completa && !aporteMudaModelo);
+            escrever('compSemUso', aporteMudaModelo
+                ? `Na prática, o aporte vale ${formatBRL(acerto - semAporte.acerto)}: sem ele, a simplificada seria a melhor.`
+                : `Na simplificada, estas deduções não são usadas: o desconto padrão de ${formatBRL(declaracao.desconto)} entra no lugar.`);
+
+            escrever('compCompleta', formatBRL(declaracao.completa));
+            escrever('compSimplificada', formatBRL(declaracao.simplificada));
+            no('compLinhaCompleta').classList.toggle('melhor', completa && !vazia);
+            no('compLinhaSimplificada').classList.toggle('melhor', !completa && !vazia);
             escrever('compStatusBadge', vazia ? 'Preencha a renda para comparar.' : completa
-                ? `Entregue a completa: ${formatBRL(declaracao.simplificada - declaracao.completa)} a menos de imposto${destinacao.aproveitada > 0 ? ', já com as doações' : ''}.`
-                : 'Entregue a simplificada: as deduções não superam o desconto padrão.');
+                ? `Entregue a completa: ${formatBRL(declaracao.simplificada - declaracao.completa)} a menos de imposto.`
+                : 'Entregue a simplificada: com ela o imposto é menor ou igual.');
         }
 
         function renderDestinacao(destinacao, modelo) {
@@ -971,7 +1056,7 @@
         }
 
         // Premissas do relatório impresso (PDF)
-        function buildPrintSummary(entrada, { deducoes, empresas }) {
+        function buildPrintSummary(entrada, { deducoes, empresas, retido }) {
             const { clt, saude } = entrada;
             const items = [
                 ['Salário CLT mensal', clt ? formatBRL(clt.salarioMensal) : 'Sem CLT'],
@@ -980,7 +1065,8 @@
                 ['Meses em folha', clt ? clt.mesesBasica : '—'],
                 ['Outros rendimentos tributáveis', clt ? formatBRL(clt.outrosTributaveis) : '—'],
                 ['Aportes avulsos já feitos', formatBRL(entrada.aportesFeitos)],
-                modo === 'declarar' ? ['Imposto já retido', formatBRL(entrada.impostoRetido)] : ['Meses para o aporte', entrada.mesesRestantes],
+                [`Imposto já retido (${retidoInformado === null ? 'calculado' : 'informado'})`, formatBRL(retido.valor)],
+                ...(modo === 'declarar' ? [] : [['Meses para o aporte', entrada.mesesRestantes]]),
                 [inssInformado === null ? 'INSS no ano (calculado)' : 'INSS no ano (informado)', formatBRL(deducoes.inss)]
             ];
             if (saude.pago > 0) items.push(['Saúde: total pago', formatBRL(saude.pago)], ['Saúde: total reembolsado', formatBRL(saude.reembolsado)]);

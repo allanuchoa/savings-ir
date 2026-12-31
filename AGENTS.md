@@ -8,8 +8,9 @@ Ferramenta isolada do Allan Workbench. Siga as regras globais em `0. login porta
 - O cálculo é client-side. O cálculo rápido não grava nada; os planos são gravados nas tabelas `sir_`
   (ADR 0001).
 - A UI é HTML, CSS e JS sem framework: `index.html` e `estilo.css`. Não adicione dependências de UI.
-- Visual: cor cheia separa os blocos, sem contornos coloridos nem degradês, e com pouco texto. As
-  cores ficam em variáveis no início do `estilo.css`.
+- Visual: cor cheia separa os blocos, sem contornos coloridos nem degradês, sem rosa e com pouco
+  texto. Verde é restituição, coral é imposto a pagar. Só parece botão o que é botão. As cores ficam
+  em variáveis no início do `estilo.css`.
 
 ## Contratos que não devem ser quebrados
 

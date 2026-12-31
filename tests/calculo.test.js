@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { calcular, regrasDoAno } = require('../calculo.js');
+const { calcular, regrasDoAno, resultadoGuardado } = require('../calculo.js');
 
 const reais = (valor) => Math.round(valor * 100) / 100;
 const semRenda = { clt: null, aportesFeitos: 0, mesesRestantes: 3, empresas: [] };
@@ -252,4 +252,66 @@ test('na declaração, a destinação desconta o que já foi doado', () => {
     assert.equal(reais(r.destinacao.limite), 932.08);
     assert.equal(reais(r.destinacao.disponivel), 232.08);
     assert.equal(reais(r.destinacao.disponivelPorFundo), 232.08);
+});
+
+test('imposto retido é estimado mês a mês pela tabela da fonte', () => {
+    // R$ 10.000 - INSS de R$ 988,09 = R$ 9.011,91; x 27,5% - R$ 908,73 = R$ 1.569,54 por mês
+    const r = calcular({ ...semRenda, clt: clt({ salarioMensal: 10000 }) });
+    assert.ok(Math.abs(r.retido.calculado - 12 * 1569.54) < 0.2, r.retido.calculado);
+    assert.equal(r.retido.valor, r.retido.calculado);
+    // até R$ 5.000 não há retenção; em R$ 6.500 a redução é de R$ 113,18
+    assert.equal(reais(calcular({ ...semRenda, clt: clt({ salarioMensal: 5000 }) }).retido.valor), 0);
+    // INSS de R$ 6.500: 121,58 + 115,37 + 174,17 + 300,40 = 711,52. (5.788,48 x 27,5% - 908,73) - 113,18 = 569,92
+    assert.ok(Math.abs(calcular({ ...semRenda, clt: clt({ salarioMensal: 6500 }) }).retido.valor - 12 * 569.92) < 0.5);
+});
+
+test('cada empresa retém sozinha: duas rendas pequenas não têm retenção, uma grande tem', () => {
+    const empresa = (proLaboreMensal) => ({ proLaboreMensal, mesesProLabore: 12, lucroMensal: 0 });
+    assert.equal(calcular({ ...semRenda, empresas: [empresa(4000), empresa(4000)] }).retido.valor, 0);
+    // R$ 8.000 - INSS de R$ 880 = R$ 7.120; x 27,5% - R$ 908,73 = R$ 1.049,27 por mês
+    assert.equal(reais(calcular({ ...semRenda, empresas: [empresa(8000)] }).retido.valor), 12591.24);
+});
+
+test('valor do informe substitui o retido calculado, mesmo quando é zero', () => {
+    const entrada = { ...semRenda, clt: clt({ salarioMensal: 10000 }) };
+    assert.equal(calcular({ ...entrada, retidoInformado: 15000 }).retido.valor, 15000);
+    assert.equal(calcular({ ...entrada, retidoInformado: 0 }).retido.valor, 0);
+    // plano antigo sem o campo preenchido passa a usar o calculado
+    assert.ok(calcular({ ...entrada, impostoRetido: 0 }).retido.valor > 0);
+});
+
+test('a restituição mostra quanto vem do aporte', () => {
+    const r = calcular({ ...semRenda, clt: clt({ salarioMensal: 10000 }), retidoInformado: 18000 });
+    assert.equal(reais(r.acerto), 3125.36); // 18.000 - 14.874,64
+    assert.equal(reais(r.semAporte.acerto), 755.66); // 18.000 - 17.244,34, na simplificada
+    assert.equal(r.semAporte.modelo, 'simplificada');
+});
+
+test('cada dedução diz quanto tira da base e do imposto, e as partes somam o total', () => {
+    const r = calcular({ ...hibrido, saude: { pago: 9000, reembolsado: 1000 }, educacaoTitular: 5000, dependentes: [{ nome: 'x', educacao: 0, renda: 0 }] });
+    const item = (chave) => r.deducoes.itens.find((i) => i.chave === chave);
+    assert.equal(item('saude').valor, 8000);
+    assert.equal(reais(item('saude').imposto), 2200); // 27,5%
+    const soma = (campo) => r.deducoes.itens.reduce((total, i) => total + i[campo], 0);
+    assert.equal(reais(soma('valor')), reais(r.deducoes.total));
+    // imposto sem deduções: 152.000 x 27,5% - 10.904,66
+    assert.equal(reais(30895.34 - soma('imposto')), reais(r.declaracao.completa));
+    assert.equal(reais(r.declaracao.base), reais(152000 - r.deducoes.total));
+});
+
+test('na simplificada a base usa o desconto padrão', () => {
+    const r = calcular({ ...semRenda, modo: 'declarar', clt: clt({ salarioMensal: 10000 }) });
+    assert.equal(r.declaracao.desconto, 17640);
+    assert.equal(r.declaracao.base, 102360);
+});
+
+test('plano fechado antes destes campos mantém os valores guardados', () => {
+    const entrada = { ...hibrido, modo: 'declarar', impostoRetido: 0 };
+    const { retido, semAporte, ...antigo } = calcular({ ...entrada, retidoInformado: 0 });
+    delete antigo.deducoes.itens; delete antigo.declaracao.base; delete antigo.declaracao.desconto;
+    const { mensal, ...regras } = regrasDoAno(2026);
+    const r = resultadoGuardado(entrada, { regras, resultado: { ...antigo, acerto: -123 } }, 2026);
+    assert.equal(r.acerto, -123);
+    assert.equal(r.retido.valor, 0);
+    assert.ok(r.deducoes.itens.length > 0 && r.declaracao.base > 0);
 });

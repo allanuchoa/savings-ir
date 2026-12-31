@@ -1,5 +1,22 @@
 # Changelog — Savings IR
 
+## [1.5.0] - 2026-12-31
+### Adicionado
+- **Imposto retido** calculado pelo salário e pelo pró-labore, mês a mês, nos dois modos. Pode ser trocado pelo valor dos informes. Planos sem esse campo preenchido passam a usar o calculado; planos fechados não mudam. - (Autor: Agente de IA Claude Opus 5.6)
+- **Da renda à restituição**: a conta inteira até o valor a restituir ou a pagar, com e sem o aporte em PGBL.
+- Quanto cada dedução reduz da base e do imposto.
+
+### Modificado
+- O primeiro cartão mostra a restituição, com o mesmo tamanho dos outros. A economia continua no demonstrativo.
+- Verde no lugar do rosa; coral quando há imposto a pagar.
+- Completa e simplificada deixam de parecer botões.
+
+### Corrigido
+- Abrir um assunto em **Seu ano** não fecha os outros, e a página não sai do lugar.
+- **Salvar** mostra "Salvando…" na hora, não aceita cliques repetidos e termina em "Salvo". Fechar, reabrir, criar e excluir seguem o mesmo padrão.
+- Os avisos dos planos flutuam no rodapé e não empurram mais a página.
+- Aviso "Multiple GoTrueClient instances" no console.
+
 ## [1.4.0] - 2026-12-31
 ### Adicionado
 - Gráficos das deduções e do PGBL por mês.

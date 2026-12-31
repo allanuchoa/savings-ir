@@ -41,6 +41,13 @@ _Avoid_: Dedução de doação, doação dedutível
 Diferença entre o imposto devido em dois cenários, cada um calculado no modelo de declaração mais vantajoso.
 _Avoid_: Restituição, ganho
 
+**Imposto retido**:
+Imposto de renda que as fontes pagadoras já descontaram durante o ano, sem o 13º. Estimado pela ferramenta ou informado pelo titular.
+
+**Restituição**:
+Imposto retido menos o imposto do ano, quando sobra. Quando falta, é imposto a pagar.
+_Avoid_: Economia, reembolso
+
 **Teto do PGBL**:
 Limite de 12% da renda tributável anual para deduzir contribuições à previdência complementar.
 _Avoid_: Limite 12, teto dos 12%

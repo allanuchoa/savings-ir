@@ -1,5 +1,5 @@
 // Planos gravados: titulares, anos e a troca entre o cálculo rápido e um plano aberto.
-// Usa da página: lerEntrada, preencherEntrada, definirAno, definirModo, formatBRL. O cálculo não passa por aqui.
+// Usa da página: lerEntrada, preencherEntrada, definirAno, definirModo, rotuloDoAcerto, formatBRL. O cálculo não passa por aqui.
 (function () {
     'use strict';
 
@@ -85,10 +85,17 @@
     }
 
     // Uma ação por vez; a falha aparece em `saida` e nada do que está na tela se perde.
-    async function tentar(acao, saida = 'planoMensagem') {
+    // Enquanto espera o banco, os `botoes` da ação ficam travados e dizem o que está acontecendo.
+    async function tentar(acao, { saida = 'planoMensagem', botoes = [], andamento = '' } = {}) {
         if (ocupado) return;
         ocupado = true;
         el('areaPlanos').setAttribute('aria-busy', 'true');
+        const antes = botoes.map((botao) => [botao, botao.textContent]);
+        botoes.forEach((botao) => {
+            botao.disabled = true;
+            botao.classList.add('botao-ocupado');
+            botao.textContent = andamento;
+        });
         mostrarMensagem('', false, saida);
         try {
             await acao();
@@ -97,12 +104,25 @@
         } finally {
             ocupado = false;
             el('areaPlanos').removeAttribute('aria-busy');
+            antes.forEach(([botao, texto]) => {
+                botao.disabled = false;
+                botao.classList.remove('botao-ocupado');
+                botao.textContent = texto;
+            });
+            atualizarEstado();
         }
     }
 
     // ---------- Tela ----------
 
+    let sumir = null;
+
+    // O aviso flutua no rodapé, para não empurrar a página. O de sucesso some sozinho; o de erro fica.
     function mostrarMensagem(texto, erro = false, id = 'planoMensagem') {
+        if (id === 'planoMensagem') {
+            clearTimeout(sumir);
+            if (texto && !erro) sumir = setTimeout(() => { el(id).hidden = true; }, 5000);
+        }
         el(id).textContent = texto;
         el(id).hidden = !texto;
         el(id).className = `mensagem ${erro ? 'mensagem-erro' : ''}`;
@@ -150,7 +170,7 @@
         el('abaRapido').setAttribute('aria-pressed', String(!naLista && !atual));
         el('abaPlanos').setAttribute('aria-pressed', String(naLista || atual !== null));
         el('btnSalvarComoPlano').hidden = naLista || atual !== null;
-        el('btnSalvarFixo').textContent = atual ? 'Salvar' : 'Salvar como plano';
+        if (!atual) el('btnSalvarFixo').textContent = 'Salvar como plano';
         el('btnSalvarFixo').hidden = Boolean(atual?.fechamento);
         el('btnSalvarFixo').disabled = false;
         el('topoLista').hidden = !naLista;
@@ -192,6 +212,8 @@
         el('avisoRepetidas').replaceChildren(caixa);
     }
 
+    const botoesSalvar = () => [el('btnSalvarPlano'), el('btnSalvarFixo')];
+
     function atualizarEstado() {
         if (!atual) return;
         desenharRepetidas();
@@ -206,7 +228,11 @@
         el('btnFecharPlano').hidden = Boolean(fechado) || modo !== 'declarar';
         el('btnReabrirPlano').hidden = !fechado;
         el('planoEstado').className = `estado ${mudou ? 'estado-pendente' : ''}`;
-        el('btnSalvarPlano').disabled = el('btnSalvarFixo').disabled = !mudou;
+        if (ocupado) return;
+        botoesSalvar().forEach((botao) => {
+            botao.disabled = !mudou;
+            botao.textContent = mudou ? 'Salvar' : 'Salvo';
+        });
     }
 
     // Cada titular fica com a mesma cor na lista e no plano
@@ -220,7 +246,7 @@
     // O que a lista mostra de um plano: situação, resultado e o próximo passo
     function resumoDoPlano({ ano, entrada, fechamento }) {
         const regras = fechamento?.regras ?? Calculo.regrasDoAno(ano);
-        const { renda, pgbl, economia, acerto } = fechamento?.resultado ?? Calculo.calcular(entrada, regras);
+        const { renda, pgbl, acerto } = fechamento?.resultado ?? Calculo.calcular(entrada, regras);
         const declarar = entrada.modo === 'declarar';
         const passo = fechamento ? `Fechado em ${new Date(fechamento.em).toLocaleDateString('pt-BR')}`
             : renda.tributavel === 0 ? 'Preencha a renda'
@@ -228,8 +254,8 @@
                     : pgbl.reduzImposto && pgbl.falta > 0.005 ? `Aportar ${formatBRL(pgbl.falta)} até 31/12`
                         : 'Nenhum aporte a fazer';
         return {
-            rotulo: !declarar ? 'Economiza' : acerto >= 0 ? 'A restituir' : 'A pagar',
-            valor: formatBRL(declarar ? Math.abs(acerto) : economia.total),
+            rotulo: rotuloDoAcerto(acerto, entrada.modo),
+            valor: formatBRL(Math.abs(acerto)),
             passo: regras.provisorias && !fechamento ? `Provisório · ${passo}` : passo,
             situacao: fechamento ? 'Fechado' : declarar ? 'Declarando' : 'Planejando',
             cor: fechamento ? 'var(--doacoes)' : declarar ? 'var(--salario)' : 'var(--amarelo)'
@@ -256,7 +282,7 @@
             const avatar = pintarAvatar(criar('span', 'avatar'), titular);
             avatar.setAttribute('aria-hidden', 'true');
             topo.append(avatar, criar('h2', '', titular.apelido),
-                botao('Excluir titular', () => excluirTitular(titular, dele.length), 'botao botao-perigo'));
+                botao('Excluir titular', (evento) => excluirTitular(titular, dele.length, evento.currentTarget), 'botao botao-perigo'));
             cartao.append(topo, ...dele.map(linhaDoPlano));
             if (dele.length === 0) cartao.append(criar('p', 'nota', 'Nenhum plano.'));
             return cartao;
@@ -371,7 +397,7 @@
             if (!atual && !rapido) rapido = lerEntrada();
             mostrarNaTela(plano);
             mostrarMensagem('Plano criado.');
-        }, 'dialogoErro');
+        }, { saida: 'dialogoErro', botoes: [el('dialogoCriar')], andamento: 'Criando…' });
     }
 
     async function gravar(campos) {
@@ -386,8 +412,8 @@
             await gravar({ entrada });
             gravado = JSON.stringify(entrada);
             desenhar();
-            mostrarMensagem('Plano salvo.');
-        });
+            mostrarMensagem(`Salvo às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.`);
+        }, { botoes: botoesSalvar(), andamento: 'Salvando…' });
     }
 
     async function fecharPlano() {
@@ -398,7 +424,7 @@
             await gravar({ entrada, fechamento: { em: new Date().toISOString(), regras, resultado: Calculo.calcular(entrada, regras) } });
             mostrarNaTela(atual);
             mostrarMensagem('Plano fechado.');
-        });
+        }, { botoes: [el('btnFecharPlano')], andamento: 'Fechando…' });
     }
 
     async function reabrirPlano() {
@@ -407,7 +433,7 @@
             await gravar({ fechamento: null });
             mostrarNaTela(atual);
             mostrarMensagem('Plano reaberto.');
-        });
+        }, { botoes: [el('btnReabrirPlano')], andamento: 'Reabrindo…' });
     }
 
     async function excluirPlano() {
@@ -419,10 +445,10 @@
             naLista = true;
             desenhar();
             mostrarMensagem('Plano excluído.');
-        });
+        }, { botoes: [el('btnExcluirPlano')], andamento: 'Excluindo…' });
     }
 
-    async function excluirTitular(titular, quantidade) {
+    async function excluirTitular(titular, quantidade, botao) {
         const planosDela = quantidade === 0 ? '' : ` e ${quantidade} ${quantidade === 1 ? 'plano' : 'planos'}`;
         if (!(await confirmar(`Excluir ${titular.apelido}${planosDela}?`, 'Não dá para desfazer.', 'Excluir', 'botao-apagar'))) return;
         tentar(async () => {
@@ -431,7 +457,7 @@
             planos = planos.filter((plano) => plano.titular_id !== titular.id);
             desenhar();
             mostrarMensagem('Titular excluído.');
-        });
+        }, { botoes: [botao], andamento: 'Excluindo…' });
     }
 
     // ---------- Início ----------
