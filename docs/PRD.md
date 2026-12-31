@@ -14,7 +14,9 @@ de declaração entregar nem quanto ainda pode fazer antes do fim do ano.
 
 1. **Cálculo rápido**: informar rendas e PGBL e ver a economia, o melhor modelo de declaração e o
    aporte sugerido. Saúde, educação, dependentes e doações ficam em um bloco recolhido. Nada é gravado.
-2. **Planos**: salvar o cálculo como plano de um titular e ano, editar e excluir.
+2. **Planos**: salvar o cálculo como plano de um titular e ano. No modo Planejar, ver o aporte para os
+   meses que faltam e começar o ano seguinte. No modo Declarar, ver o imposto a restituir ou a pagar e
+   fechar o plano depois de entregar a declaração.
 3. Exportar o resultado em PDF.
 
 ## Requisitos funcionais

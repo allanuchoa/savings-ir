@@ -62,6 +62,7 @@
         if (error.code === '23505') {
             return error.message.includes('apelido') ? 'Já existe um titular com este apelido.' : 'Já existe um plano deste titular para este ano.';
         }
+        if (/plano fechado/.test(error.message)) return 'Este plano foi fechado em outra janela. Abra-o de novo pela lista.';
         if (error.code === '42501') return 'Seu acesso não permite gravar planos.';
         if (/fetch|network/i.test(error.message || '')) return 'Sem conexão com o servidor. O que você digitou continua na tela: tente de novo.';
         console.error('Planos:', error);
@@ -126,6 +127,8 @@
 
     function desenhar() {
         document.body.classList.toggle('vendo-lista', naLista);
+        document.body.classList.toggle('com-plano', atual !== null);
+        document.body.classList.toggle('plano-fechado', Boolean(atual?.fechamento));
         el('abaRapido').setAttribute('aria-pressed', String(!naLista && !atual));
         el('abaPlanos').setAttribute('aria-pressed', String(naLista || atual !== null));
         el('btnSalvarComoPlano').hidden = naLista || atual !== null;
@@ -169,8 +172,12 @@
         const { modo } = lerEntrada();
         el('btnPlanejar').setAttribute('aria-pressed', String(modo === 'planejar'));
         el('btnDeclarar').setAttribute('aria-pressed', String(modo === 'declarar'));
-        el('printPlano').textContent = `Titular: ${apelidoDe(atual)} · ${modo === 'declarar' ? 'Declaração' : 'Planejamento'}`;
-        el('planoEstado').textContent = mudou ? 'Alterações não salvas' : 'Salvo';
+        el('printPlano').textContent = `Titular: ${apelidoDe(atual)} · ${modo === 'declarar' ? 'Declaração' : 'Planejamento'}${atual.fechamento ? ' · Plano fechado' : ''}`;
+        const fechado = atual.fechamento;
+        el('planoEstado').textContent = fechado ? `Fechado em ${new Date(fechado.em).toLocaleDateString('pt-BR')}` : mudou ? 'Alterações não salvas' : 'Salvo';
+        el('btnPlanejar').disabled = el('btnDeclarar').disabled = Boolean(fechado);
+        el('btnFecharPlano').hidden = Boolean(fechado) || modo !== 'declarar';
+        el('btnReabrirPlano').hidden = !fechado;
         el('planoEstado').className = `text-xs ${mudou ? 'text-amber-300' : 'text-slate-400'}`;
         el('btnSalvarPlano').disabled = !mudou;
     }
@@ -198,7 +205,7 @@
 
     const planoSeguinte = () => planos.find((plano) => plano.titular_id === atual.titular_id && plano.ano === atual.ano + 1);
     const ultimoAno = () => Math.max(new Date().getFullYear(), PRIMEIRO_ANO) + 1;
-    const rotuloDoPlano = (plano) => String(plano.ano);
+    const rotuloDoPlano = (plano) => (plano.fechamento ? `${plano.ano} · Fechado` : String(plano.ano));
 
     // ---------- Navegação ----------
 
@@ -207,7 +214,8 @@
         naLista = false;
         definirAno(plano.ano);
         const faltam = mesesQueFaltam(plano.ano, new Date());
-        preencherEntrada({ ...plano.entrada, mesesRestantes: Math.min(plano.entrada.mesesRestantes, faltam) });
+        const mesesRestantes = plano.fechamento ? plano.entrada.mesesRestantes : Math.min(plano.entrada.mesesRestantes, faltam);
+        preencherEntrada({ ...plano.entrada, mesesRestantes }, plano.fechamento);
         gravado = JSON.stringify(lerEntrada());
         desenhar();
         window.scrollTo(0, 0);
@@ -320,6 +328,26 @@
         });
     }
 
+    function fecharPlano() {
+        if (!confirm('Fechar o plano? Ele guarda os valores, o resultado e as regras de hoje e passa a ser só leitura. Você pode reabrir para retificar.')) return;
+        tentar(async () => {
+            const entrada = lerEntrada();
+            const regras = Calculo.regrasDoAno(atual.ano);
+            await gravar({ entrada, fechamento: { em: new Date().toISOString(), regras, resultado: Calculo.calcular(entrada, regras) } });
+            mostrarNaTela(atual);
+            mostrarMensagem('Plano fechado.');
+        });
+    }
+
+    function reabrirPlano() {
+        if (!confirm('Reabrir o plano? O resultado guardado no fechamento é descartado e volta a ser calculado com as regras atuais.')) return;
+        tentar(async () => {
+            await gravar({ fechamento: null });
+            mostrarNaTela(atual);
+            mostrarMensagem('Plano reaberto.');
+        });
+    }
+
     function excluirPlano() {
         if (!confirm(`Excluir o plano ${el('planoTitulo').textContent}? Não dá para desfazer.`)) return;
         tentar(async () => {
@@ -360,6 +388,8 @@
         el('btnPlanejar').addEventListener('click', () => definirModo('planejar'));
         el('btnDeclarar').addEventListener('click', () => definirModo('declarar'));
         el('btnAnoSeguinte').addEventListener('click', irParaAnoSeguinte);
+        el('btnFecharPlano').addEventListener('click', fecharPlano);
+        el('btnReabrirPlano').addEventListener('click', reabrirPlano);
         el('btnExcluirPlano').addEventListener('click', excluirPlano);
         el('dialogoCancelar').addEventListener('click', () => el('dialogoPlano').close());
         el('dialogoForm').addEventListener('submit', criarPlano);

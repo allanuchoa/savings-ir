@@ -107,6 +107,7 @@
         .plano-botao-principal:hover:not(:disabled) { background: #047857; }
         .plano-botao-perigo { background: transparent; border-color: transparent; color: #fb7185; }
 
+        .plano-fechado .so-aberto, .com-plano .so-rapido { display: none !important; }
         .modo-declarar .so-planejar, body:not(.modo-declarar) .so-declarar { display: none !important; }
 
         summary { list-style: none; }
@@ -191,11 +192,11 @@
             </div>
 
             <div class="so-calculo flex items-center gap-2 overflow-x-auto pb-0.5">
-                <button onclick="restaurarExemplo()" id="btnRestaurar" title="Restaurar exemplo inicial" aria-label="Restaurar exemplo inicial" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer active:scale-95 shrink-0">
+                <button onclick="restaurarExemplo()" id="btnRestaurar" title="Restaurar exemplo inicial" aria-label="Restaurar exemplo inicial" class="so-rapido inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer active:scale-95 shrink-0">
                     <i data-lucide="rotate-ccw" class="w-4 h-4 text-emerald-400"></i>
                     <span>Restaurar</span>
                 </button>
-                <button onclick="addSamplePJ()" title="Adicionar CNPJ de exemplo" aria-label="Adicionar CNPJ de exemplo" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 transition-all cursor-pointer active:scale-95 shrink-0">
+                <button onclick="addSamplePJ()" title="Adicionar CNPJ de exemplo" aria-label="Adicionar CNPJ de exemplo" class="so-aberto inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 transition-all cursor-pointer active:scale-95 shrink-0">
                     <i data-lucide="plus-circle" class="w-4 h-4 text-indigo-400"></i>
                     <span>+ CNPJ</span>
                 </button>
@@ -228,8 +229,10 @@
                     <button type="button" id="btnDeclarar" class="plano-botao">Declarar</button>
                 </div>
                 <button type="button" id="btnExcluirPlano" class="plano-botao plano-botao-perigo">Excluir</button>
+                <button type="button" id="btnFecharPlano" class="plano-botao">Fechar plano</button>
+                <button type="button" id="btnReabrirPlano" class="plano-botao">Reabrir</button>
                 <button type="button" id="btnAnoSeguinte" class="plano-botao"></button>
-                <button type="button" id="btnSalvarPlano" class="plano-botao plano-botao-principal">Salvar</button>
+                <button type="button" id="btnSalvarPlano" class="so-aberto plano-botao plano-botao-principal">Salvar</button>
             </div>
 
             <p id="planoMensagem" role="status" hidden></p>
@@ -363,7 +366,8 @@
         <div id="mainGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
 
             <!-- COLUNA ESQUERDA: INPUTS CLT E MÚLTIPLOS CNPJs (7 COLUNAS) -->
-            <div class="lg:col-span-7 space-y-6 print-hide">
+            <!-- fieldset: um plano fechado desativa todos os campos de uma vez -->
+            <fieldset id="camposEntrada" class="lg:col-span-7 space-y-6 print-hide min-w-0">
 
                 <!-- SEÇÃO 1: VÍNCULO CLT & PREVIDÊNCIA FECHADA -->
                 <div class="glass-card rounded-2xl p-4 sm:p-6 space-y-5">
@@ -629,7 +633,7 @@
                     </div>
                 </details>
 
-            </div>
+            </fieldset>
 
             <!-- COLUNA DIREITA: SIMULADOR DETALHADO, REGRAS E DIAGNÓSTICO (5 COLUNAS) -->
             <div class="lg:col-span-5 space-y-6">
@@ -858,6 +862,7 @@
         let nextDependenteId = 1;
         let anoDaTela = Calculo.regrasDoAno(Infinity).ano; // muda ao abrir um plano de outro ano
         let modo = 'planejar'; // 'declarar' só existe nos planos
+        let fechamento = null; // { em, resultado, regras } de um plano fechado, mostrado sem recalcular
         let inssInformado = null; // null = usar o INSS calculado
 
         // Formatação de moeda BRL
@@ -1119,7 +1124,9 @@
         }
 
         // Caminho inverso de lerEntrada: põe os dados nos campos e recalcula
-        function preencherEntrada(dados) {
+        function preencherEntrada(dados, fechado = null) {
+            fechamento = fechado;
+            document.getElementById('camposEntrada').disabled = fechado !== null;
             const entrada = { ...EXEMPLO, ...dados };
             const dinheiro = (id, valor) => { document.getElementById(id).value = (valor || 0).toFixed(2); };
             const clt = entrada.clt || { ...EXEMPLO.clt, salarioMensal: 0 };
@@ -1203,9 +1210,10 @@
                 document.getElementById(id).classList.toggle('pointer-events-none', !hasCLT);
             });
 
-            const regras = Calculo.regrasDoAno(anoDaTela);
+            const regras = fechamento?.regras ?? Calculo.regrasDoAno(anoDaTela);
+            const resultado = fechamento?.resultado ?? Calculo.calcular(lerEntrada(), regras);
             document.querySelectorAll('[data-ano]').forEach((no) => { no.textContent = anoDaTela + Number(no.dataset.ano); });
-            const { renda, empresas, dependentes: efeitos, pgbl, deducoes, economia, declaracao, destinacao, acerto, alertas, cronograma } = Calculo.calcular(lerEntrada(), regras);
+            const { renda, empresas, dependentes: efeitos, pgbl, deducoes, economia, declaracao, destinacao, acerto, alertas, cronograma } = resultado;
 
             document.getElementById('labelTotalBasicaAnual').textContent = formatBRL(pgbl.basica);
             renderPJCustos(empresas);

@@ -6,6 +6,7 @@
 - Planos do ano em andamento sugerem o aporte para os meses que faltam, e o ano seguinte pode copiar rendas e dependentes. Sem regras próprias do ano, o resultado é marcado como provisório.
 - Modo **Declarar**: imposto já retido, valor a restituir ou a pagar e quanto ainda pode ser destinado, sem sugestão de aporte.
 - Aviso quando a mesma pessoa aparece em dois planos do mesmo ano, como titular ou dependente.
+- **Fechar e reabrir** um plano. O plano fechado guarda valores, resultado e regras daquele momento, e o banco recusa alterações.
 - `sql/001_schema_sir.sql` com as tabelas `sir_titulares` e `sir_planos`, acessíveis só pelo dono.
 
 ## [1.2.0] - 2026-12-31

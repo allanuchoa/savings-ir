@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS public.sir_planos (
   titular_id uuid NOT NULL,
   ano integer NOT NULL CHECK (ano BETWEEN 2026 AND 2100),
   entrada jsonb NOT NULL CHECK (jsonb_typeof(entrada) = 'object' AND pg_column_size(entrada) < 65536),
+  -- null: plano aberto. Preenchido: plano fechado, com { em, resultado, regras } daquele momento.
+  fechamento jsonb CHECK (fechamento IS NULL OR (jsonb_typeof(fechamento) = 'object' AND pg_column_size(fechamento) < 65536)),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (titular_id, ano),
@@ -42,6 +44,17 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
+  -- Um plano fechado só aceita ser reaberto, sem outra mudança junto. Excluir continua permitido.
+  IF OLD.fechamento IS NOT NULL AND (
+    NEW.fechamento IS NOT NULL
+    OR NEW.entrada IS DISTINCT FROM OLD.entrada
+    OR NEW.ano IS DISTINCT FROM OLD.ano
+    OR NEW.titular_id IS DISTINCT FROM OLD.titular_id
+    OR NEW.user_id IS DISTINCT FROM OLD.user_id
+  ) THEN
+    RAISE EXCEPTION 'plano fechado: reabra antes de alterar';
+  END IF;
+
   NEW.updated_at = now();
   RETURN NEW;
 END;
