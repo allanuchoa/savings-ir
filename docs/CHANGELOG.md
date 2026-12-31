@@ -9,6 +9,9 @@
 - **Fechar e reabrir** um plano. O plano fechado guarda valores, resultado e regras daquele momento, e o banco recusa alterações.
 - `sql/001_schema_sir.sql` com as tabelas `sir_titulares` e `sir_planos`, acessíveis só pelo dono.
 
+### Corrigido
+- Tabela mensal não sai mais cortada no PDF.
+
 ## [1.2.0] - 2026-12-31
 ### Adicionado
 - Imposto calculado pela tabela completa de 2026, com a redução para rendas de até R$ 88.200, nos dois modelos de declaração. As regras ficam em `regras.js`, por ano-calendário.

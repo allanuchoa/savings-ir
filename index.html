@@ -144,6 +144,8 @@
             main h1 { font-size: 20px !important; }
             main h2, main h3 { font-size: 12px !important; }
             main table { width: 100% !important; min-width: 0 !important; font-size: 9px !important; }
+            main table * { font-size: inherit !important; letter-spacing: 0 !important; }
+            main .overflow-x-auto { overflow: visible !important; }
             main thead { display: table-header-group; }
             main th { background: #f3f4f6 !important; padding: 4px !important; }
             main td { padding: 3px 4px !important; }
@@ -184,7 +186,7 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">Simulador PGBL &amp; Eficiência Tributária</h1>
                         <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            IRPF <span data-ano="0"></span> / <span data-ano="1"></span>
+                            <span>IRPF <span data-ano="0"></span> / <span data-ano="1"></span></span>
                         </span>
                     </div>
                     <p class="hidden sm:block text-xs sm:text-sm text-slate-400">Como pagar menos imposto de renda: pessoa física (CLT + Múltiplos CNPJs no Simples Nacional)</p>
@@ -711,7 +713,7 @@
                             </div>
                             <div class="so-planejar grid grid-cols-2 gap-2 pt-2 border-t border-emerald-500/20 text-xs">
                                 <div class="bg-slate-950/50 p-2 rounded-lg">
-                                    <span class="text-slate-400 block text-[10px]">Já garantido (Básica/Vol.):</span>
+                                    <span class="text-slate-400 block text-[10px]">Já garantido, sem novo aporte:</span>
                                     <span id="memEcoJaGarantida" class="font-mono font-semibold text-slate-200"></span>
                                 </div>
                                 <div class="bg-emerald-950/60 p-2 rounded-lg border border-emerald-500/20">
@@ -1303,7 +1305,7 @@
             destacar('compBoxCompleta', completa);
             destacar('compBoxSimplificada', !completa);
             document.getElementById('compStatusBadge').textContent = completa
-                ? `Entregue a completa: ${formatBRL(declaracao.simplificada - declaracao.completa)} a menos de imposto.`
+                ? `Entregue a completa: ${formatBRL(declaracao.simplificada - declaracao.completa)} a menos de imposto${destinacao.aproveitada > 0 ? ', já com as doações' : ''}.`
                 : 'Entregue a simplificada: as deduções não superam o desconto padrão.';
 
             renderDestinacao(destinacao, declaracao.modelo);
