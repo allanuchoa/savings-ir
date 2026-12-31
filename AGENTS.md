@@ -20,6 +20,8 @@ Ferramenta isolada do Allan Workbench. Siga as regras globais em `0. login porta
 ## Ao alterar
 
 - Preserve os IDs usados pelo JS inline (`kpi*`, `in*`, `tabelaMensalBody`, etc.).
+- O cálculo fica em `calculo.js`, sem acesso a tela, rede ou banco. Mude-o com teste em `tests/` e
+  rode `node --test`.
 - Rode a página por HTTP local e confira os KPIs, a tabela mensal e o reset.
 - Registre a mudança em `docs/CHANGELOG.md`.
 

@@ -10,7 +10,9 @@ o relatório sai em PDF pelo próprio navegador (**Exportar PDF** → salvar com
 ## Estrutura
 
 ```
-index.html                    interface e cálculos (single-file herdado)
+index.html                    interface (single-file herdado)
+calculo.js                    cálculo, sem acesso a tela, rede ou banco
+tests/                        testes do cálculo
 config.js                     chaves públicas do Supabase + URL do portal
 supabase.js                   client Supabase (sessão compartilhada)
 .github/workflows/deploy.yml  deploy do GitHub Pages a cada push na main
@@ -44,11 +46,19 @@ python -m http.server 8000
 Para validar apenas a interface e os cálculos, sem sessão, remova temporariamente o
 `style="display: none"` do `<body>` e não carregue o bridge.
 
+## Testes
+
+```bash
+node --test
+```
+
+Sem dependências: basta o Node 20 ou mais recente. O deploy só acontece se os testes passarem.
+
 ## Deploy
 
 1. Repositório público `allanuchoa/savings-ir`.
 2. GitHub → Settings → Pages → **Source: GitHub Actions**.
-3. Push na `main` publica em `https://allanuchoa.github.io/savings-ir/`.
+3. Push na `main` roda os testes e, se passarem, publica em `https://allanuchoa.github.io/savings-ir/`.
 
 ## Registro no portal
 

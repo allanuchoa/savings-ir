@@ -174,7 +174,7 @@
             </div>
 
             <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
-                <button onclick="resetToExemploReport()" title="Restaurar caso padrão" aria-label="Restaurar caso padrão" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer active:scale-95 shrink-0">
+                <button onclick="restaurarExemplo()" title="Restaurar exemplo inicial" aria-label="Restaurar exemplo inicial" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer active:scale-95 shrink-0">
                     <i data-lucide="rotate-ccw" class="w-4 h-4 text-emerald-400"></i>
                     <span>Restaurar</span>
                 </button>
@@ -211,7 +211,6 @@
             <summary class="flex items-center gap-2 cursor-pointer select-none">
                 <i data-lucide="lightbulb" class="w-4 h-4 text-amber-400 shrink-0"></i>
                 <span class="text-xs sm:text-sm font-semibold text-slate-200">A "pegadinha" do Simples Nacional no cálculo do PGBL (12%)</span>
-                <span id="validationBadge" class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 ml-2">Calibrado com o Relatório Exemplo</span>
                 <span class="ml-auto text-slate-500 text-xs transition-transform group-open:rotate-180">▾</span>
             </summary>
             <p class="mt-3 text-[11px] sm:text-sm text-slate-400 leading-relaxed">
@@ -219,7 +218,7 @@
             </p>
         </details>
 
-        <!-- KPI SUMMARY CARDS (OS NÚMEROS EXATOS DO RELATÓRIO) -->
+        <!-- KPI SUMMARY CARDS -->
         <section id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <!-- Card 1: Renda Bruta Tributável Anual -->
             <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
@@ -230,10 +229,10 @@
                     </div>
                 </div>
                 <div>
-                    <div id="kpiRendaTributavel" class="kpi-value text-xl sm:text-3xl font-bold font-mono text-white tracking-tight">R$ 0,00</div>
+                    <div id="kpiRendaTributavel" class="kpi-value text-xl sm:text-3xl font-bold font-mono text-white tracking-tight"></div>
                     <div class="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-slate-400 border-t border-slate-800/80 pt-2">
-                        <span>CLT: <strong id="kpiSubCLT" class="text-slate-200 font-mono">R$ 0,00</strong></span>
-                        <span>Pró-Labore: <strong id="kpiSubProLabore" class="text-indigo-300 font-mono">R$ 0,00</strong></span>
+                        <span>CLT: <strong id="kpiSubCLT" class="text-slate-200 font-mono"></strong></span>
+                        <span>Pró-Labore: <strong id="kpiSubProLabore" class="text-indigo-300 font-mono"></strong></span>
                     </div>
                 </div>
             </div>
@@ -247,10 +246,10 @@
                     </div>
                 </div>
                 <div>
-                    <div id="kpiLimite12" class="kpi-value text-xl sm:text-3xl font-bold font-mono text-purple-300 tracking-tight">R$ 0,00</div>
+                    <div id="kpiLimite12" class="kpi-value text-xl sm:text-3xl font-bold font-mono text-purple-300 tracking-tight"></div>
                     <div class="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-slate-400 border-t border-slate-800/80 pt-2">
                         <span>Já aportado (Básica/Vol.):</span>
-                        <strong id="kpiJaAportado" class="text-slate-200 font-mono">R$ 0,00</strong>
+                        <strong id="kpiJaAportado" class="text-slate-200 font-mono"></strong>
                     </div>
                 </div>
             </div>
@@ -264,10 +263,10 @@
                     </div>
                 </div>
                 <div>
-                    <div id="kpiAporteFaltante" class="kpi-value text-xl sm:text-3xl font-bold font-mono text-amber-400 tracking-tight">R$ 0,00</div>
+                    <div id="kpiAporteFaltante" class="kpi-value text-xl sm:text-3xl font-bold font-mono text-amber-400 tracking-tight"></div>
                     <div class="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-slate-300 border-t border-slate-800/80 pt-2">
-                        <span id="kpiLabelParcelas">Diluição em 3 meses:</span>
-                        <strong id="kpiParcelaMensal" class="text-amber-300 font-mono">R$ 0,00/mês</strong>
+                        <span id="kpiLabelParcelas"></span>
+                        <strong id="kpiParcelaMensal" class="text-amber-300 font-mono"></strong>
                     </div>
                 </div>
             </div>
@@ -281,10 +280,10 @@
                     </div>
                 </div>
                 <div>
-                    <div id="kpiEconomiaTotal" class="kpi-value text-xl sm:text-3xl font-bold font-mono text-emerald-400 tracking-tight">R$ 0,00</div>
+                    <div id="kpiEconomiaTotal" class="kpi-value text-xl sm:text-3xl font-bold font-mono text-emerald-400 tracking-tight"></div>
                     <div class="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-emerald-200/80 border-t border-emerald-500/20 pt-2">
                         <span>Só do aporte extra:</span>
-                        <strong id="kpiEconomiaExtra" class="text-white font-mono">+ R$ 0,00</strong>
+                        <strong id="kpiEconomiaExtra" class="text-white font-mono"></strong>
                     </div>
                 </div>
             </div>
@@ -329,7 +328,6 @@
                                     <input type="number" id="cltSalarioMensal" step="0.01" min="0" value="10000.00" oninput="recalculateAll()"
                                         class="input-field w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-mono text-white">
                                 </div>
-                                <p class="text-[11px] text-slate-500 mt-1">Padrão Relatório: R$ 10.000,00</p>
                             </div>
 
                             <!-- Meses Trabalhados no Ano -->
@@ -357,7 +355,7 @@
                                     <input type="number" id="cltContribuicaoBasicaMensal" step="0.01" min="0" value="0.00" oninput="recalculateAll()"
                                         class="input-field w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-mono text-white">
                                 </div>
-                                <p class="text-[11px] text-slate-500 mt-1">Ex: Exemplo Previdência R$ 0,00/mês (R$ 0,00/ano)</p>
+                                <p class="text-[11px] text-slate-500 mt-1">Previdência da empresa descontada em folha</p>
                             </div>
 
                             <!-- Qtd de Meses da Contribuição Básica -->
@@ -370,7 +368,7 @@
                                         class="input-field w-full px-3.5 py-2.5 rounded-xl text-sm font-mono text-white">
                                     <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 text-xs">meses</span>
                                 </div>
-                                <p class="text-[11px] text-slate-500 mt-1">Total Básica Anual: <strong id="labelTotalBasicaAnual" class="text-slate-300 font-mono">R$ 0,00</strong></p>
+                                <p class="text-[11px] text-slate-500 mt-1">Total Básica Anual: <strong id="labelTotalBasicaAnual" class="text-slate-300 font-mono"></strong></p>
                             </div>
                         </div>
 
@@ -415,7 +413,7 @@
                                     <option value="6">6 meses (Jul a Dez)</option>
                                     <option value="12">12 meses (Ano todo)</option>
                                 </select>
-                                <p class="text-[10px] text-slate-500 mt-1">Relatório Exemplo: 3 meses (Out-Dez)</p>
+                                <p class="text-[10px] text-slate-500 mt-1">O aporte é dividido entre estes meses</p>
                             </div>
                         </div>
                     </div>
@@ -445,7 +443,7 @@
 
                     <!-- Lista Dinâmica de CNPJs -->
                     <div id="pjListContainer" class="space-y-4">
-                        <!-- Estado vazio padrão (para bater 100% com o relatório Exemplo inicialmente) -->
+                        <!-- Preenchido via JS -->
                     </div>
 
                     <!-- Resumo Consolidado das PJs -->
@@ -473,7 +471,7 @@
             <!-- COLUNA DIREITA: SIMULADOR DETALHADO, REGRAS E DIAGNÓSTICO (5 COLUNAS) -->
             <div class="lg:col-span-5 space-y-6">
 
-                <!-- PAINEL ESPELHO DO RELATÓRIO EXEMPLO PREVIDÊNCIA -->
+                <!-- MEMÓRIA DE CÁLCULO -->
                 <div class="glass-card rounded-2xl p-4 sm:p-6 border-t-4 border-t-emerald-500 space-y-5">
                     <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-4">
                         <div>
@@ -489,15 +487,15 @@
                     <div class="space-y-3 text-sm">
                         <div class="flex justify-between items-center gap-3 py-1.5 border-b border-slate-800/60">
                             <span class="text-slate-400">Salário CLT Bruto Anual:</span>
-                            <span id="memSalarioCLT" class="font-mono font-medium text-slate-200">R$ 0,00</span>
+                            <span id="memSalarioCLT" class="font-mono font-medium text-slate-200"></span>
                         </div>
                         <div class="flex justify-between items-center gap-3 py-1.5 border-b border-slate-800/60">
                             <span class="text-slate-400">Pró-Labore Bruto Anual (CNPJs):</span>
-                            <span id="memProLaborePJ" class="font-mono font-medium text-indigo-300">R$ 0,00</span>
+                            <span id="memProLaborePJ" class="font-mono font-medium text-indigo-300"></span>
                         </div>
                         <div id="memRendaRow" class="flex justify-between items-center gap-3 py-2 px-3 rounded-lg bg-slate-900/90 border border-slate-800">
                             <span class="font-semibold text-white">(=) Renda Bruta Tributável Anual:</span>
-                            <span id="memRendaBrutaTotal" class="font-mono font-bold text-white text-base">R$ 0,00</span>
+                            <span id="memRendaBrutaTotal" class="font-mono font-bold text-white text-base"></span>
                         </div>
 
                         <div id="memLimiteRow" class="flex justify-between items-center gap-3 py-2 px-3 rounded-lg bg-purple-950/30 border border-purple-500/30">
@@ -505,27 +503,27 @@
                                 <span class="font-semibold text-purple-200 block">Limite 12% Ano (Abatimento IRPF):</span>
                                 <span class="text-[11px] text-purple-300/70">12% sobre a Renda Bruta Tributável</span>
                             </div>
-                            <span id="memLimite12" class="font-mono font-bold text-purple-300 text-base">R$ 0,00</span>
+                            <span id="memLimite12" class="font-mono font-bold text-purple-300 text-base"></span>
                         </div>
 
                         <div class="flex justify-between items-center gap-3 py-1.5 border-b border-slate-800/60">
                             <span class="text-slate-400">(-) Contribuições Básicas Efetuadas:</span>
-                            <span id="memBasicaEfetuada" class="font-mono text-slate-300">R$ 0,00</span>
+                            <span id="memBasicaEfetuada" class="font-mono text-slate-300"></span>
                         </div>
                         <div class="flex justify-between items-center gap-3 py-1.5 border-b border-slate-800/60">
                             <span class="text-slate-400">(-) Contrib. Voluntária/Esporádica Efetuada:</span>
-                            <span id="memVoluntariaEfetuada" class="font-mono text-slate-300">R$ 0,00</span>
+                            <span id="memVoluntariaEfetuada" class="font-mono text-slate-300"></span>
                         </div>
 
                         <!-- Destaque Aporte a Efetuar -->
                         <div id="boxAporte" class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
                             <div class="flex justify-between items-center gap-3">
                                 <span class="font-bold text-amber-300">(=) Contribuições a serem efetuadas:</span>
-                                <span id="memFaltaAportar" class="font-mono font-bold text-lg text-amber-400">R$ 0,00</span>
+                                <span id="memFaltaAportar" class="font-mono font-bold text-lg text-amber-400"></span>
                             </div>
                             <div class="flex justify-between items-center gap-3 text-xs text-amber-200/80 pt-1 border-t border-amber-500/20">
-                                <span id="memTextoParcela">Proposta Mensal (3x Out/Nov/Dez):</span>
-                                <span class="font-mono font-semibold"><span id="memValorParcela">R$ 0,00</span> (<span id="memPercSalario">0,00%</span> da renda)</span>
+                                <span id="memTextoParcela"></span>
+                                <span class="font-mono font-semibold"><span id="memValorParcela"></span> (<span id="memPercSalario"></span> da renda)</span>
                             </div>
                         </div>
 
@@ -534,18 +532,18 @@
                             <div class="flex justify-between items-center gap-3">
                                 <div>
                                     <span class="font-bold text-emerald-300 block">Economia de IR Total (Teto 12%):</span>
-                                    <span class="text-[11px] text-emerald-200/70">27,5% sobre R$ <span id="memBaseEcoTotal">0,00</span></span>
+                                    <span class="text-[11px] text-emerald-200/70">27,5% sobre R$ <span id="memBaseEcoTotal"></span></span>
                                 </div>
-                                <span id="memEconomiaTotal" class="font-mono font-extrabold text-xl text-emerald-400">R$ 0,00</span>
+                                <span id="memEconomiaTotal" class="font-mono font-extrabold text-xl text-emerald-400"></span>
                             </div>
                             <div class="grid grid-cols-2 gap-2 pt-2 border-t border-emerald-500/20 text-xs">
                                 <div class="bg-slate-950/50 p-2 rounded-lg">
                                     <span class="text-slate-400 block text-[10px]">Já garantido (Básica/Vol.):</span>
-                                    <span id="memEcoJaGarantida" class="font-mono font-semibold text-slate-200">R$ 0,00</span>
+                                    <span id="memEcoJaGarantida" class="font-mono font-semibold text-slate-200"></span>
                                 </div>
                                 <div class="bg-emerald-950/60 p-2 rounded-lg border border-emerald-500/20">
                                     <span class="text-emerald-300 block text-[10px]">Ganho Extra c/ Novo Aporte:</span>
-                                    <span id="memEcoIncremental" class="font-mono font-bold text-emerald-300">+ R$ 0,00</span>
+                                    <span id="memEcoIncremental" class="font-mono font-bold text-emerald-300"></span>
                                 </div>
                             </div>
                         </div>
@@ -566,22 +564,22 @@
                     <div class="space-y-3 pt-1">
                         <div class="flex justify-between text-xs">
                             <span class="text-slate-400">INSS Oficial Estimado no Ano (CLT + Pró-labore):</span>
-                            <span id="compInssAnual" class="font-mono text-slate-200">R$ 11.420,40</span>
+                            <span id="compInssAnual" class="font-mono text-slate-200"></span>
                         </div>
                         <div class="flex justify-between text-xs">
                             <span class="text-slate-400">Dedução PGBL Total (12%):</span>
-                            <span id="compPgblTotal" class="font-mono text-purple-300">R$ 0,00</span>
+                            <span id="compPgblTotal" class="font-mono text-purple-300"></span>
                         </div>
                         <div class="flex justify-between text-xs font-semibold pt-1.5 border-t border-slate-800">
                             <span class="text-white">Total Deduções (INSS + PGBL):</span>
-                            <span id="compSomaDeducoes" class="font-mono text-emerald-400">R$ 0,00</span>
+                            <span id="compSomaDeducoes" class="font-mono text-emerald-400"></span>
                         </div>
 
                         <!-- Barra de progresso comparativa -->
                         <div class="space-y-1.5 pt-2">
                             <div class="flex justify-between text-[11px]">
                                 <span class="text-slate-400">Piso Desconto Simplificado: R$ 16.754,34</span>
-                                <span id="compStatusBadge" class="text-emerald-400 font-semibold">✓ Completa 100% Vantajosa</span>
+                                <span id="compStatusBadge" class="text-emerald-400 font-semibold"></span>
                             </div>
                             <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
                                 <div id="compProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300" style="width: 100%"></div>
@@ -595,16 +593,14 @@
                             <i data-lucide="sparkles" class="w-4 h-4"></i>
                             <span>Estratégia de Caixa (CLT + Simples Nacional)</span>
                         </div>
-                        <p id="insightLiquidezTexto" class="text-slate-300 leading-relaxed">
-                            No cenário puramente CLT, o aporte de <strong>R$ 0,00</strong> nos últimos 3 meses exige alocar <strong>0,00%</strong> do salário mensal. Caso você possua lucros isentos em PJ, você pode usar o caixa isento da PJ para bancar esse aporte PGBL na Pessoa Física e embolsar os <strong>R$ 0,00</strong> de benefício fiscal!
-                        </p>
+                        <p id="insightLiquidezTexto" class="text-slate-300 leading-relaxed"></p>
                     </div>
                 </div>
 
             </div>
         </div>
 
-        <!-- SEÇÃO 3: TABELA MENSAL ESPELHADA DO RELATÓRIO EXEMPLO (01/2026 A 12/2026) -->
+        <!-- SEÇÃO 3: CRONOGRAMA MENSAL (01/2026 A 12/2026) -->
         <section class="glass-card rounded-2xl p-4 sm:p-6 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
                 <div class="flex items-center gap-3">
@@ -613,7 +609,7 @@
                     </div>
                     <div>
                         <h3 class="text-base font-bold text-white">Cronograma Mensal de Contribuições (Jan/2026 a Dez/2026)</h3>
-                        <p class="text-xs text-slate-400">Simulação mês a mês espelhando a tabela oficial da Exemplo Previdência + Rendas PJ</p>
+                        <p class="text-xs text-slate-400">Simulação mês a mês da renda, das contribuições e do aporte proposto</p>
                     </div>
                 </div>
 
@@ -657,8 +653,9 @@
 
     </main>
 
+    <script src="calculo.js"></script>
     <script>
-        // Estado da lista de CNPJs (Inicia vazio para bater 100% com o PDF da Exemplo no carregamento inicial)
+        // Estado da lista de CNPJs
         let pjList = [];
         let nextPjId = 1;
 
@@ -736,7 +733,7 @@
             if (pjList.length === 0) {
                 container.innerHTML = `
                     <div class="rounded-xl border border-dashed border-slate-700/80 bg-slate-900/40 p-6 text-center space-y-2">
-                        <p class="text-sm font-medium text-slate-300">Nenhuma atividade PJ adicionada no momento (Modo 100% Relatório Exemplo CLT)</p>
+                        <p class="text-sm font-medium text-slate-300">Nenhuma atividade PJ adicionada no momento</p>
                         <p class="text-xs text-slate-400 max-w-xl mx-auto">
                             Clique em <strong>"+ Adicionar CNPJ"</strong> acima para incluir uma ou mais empresas do Simples Nacional e simular o impacto do Pró-Labore e dos Lucros Isentos no seu limite de 12% do PGBL.
                         </p>
@@ -746,9 +743,9 @@
                 return;
             }
 
-            container.innerHTML = pjList.map((pj) => {
-                const proLaboreAnual = pj.proLaboreMensal * pj.mesesProLabore;
-                const aumentoPgbl = proLaboreAnual * 0.12;
+            const { empresas } = Calculo.calcular(lerEntrada());
+            container.innerHTML = pjList.map((pj, i) => {
+                const { proLabore: proLaboreAnual, aumentoDoTeto: aumentoPgbl, economia } = empresas[i];
                 return `
                     <div class="rounded-xl bg-slate-900/75 border border-indigo-500/25 p-4 space-y-4 transition-all">
                         <div class="flex items-center justify-between gap-2">
@@ -807,7 +804,7 @@
 
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
                             <span>Impacto deste CNPJ no limite PGBL (12% s/ Pró-Labore): <strong class="text-purple-300 font-mono">+ ${formatBRL(aumentoPgbl)}</strong></span>
-                            <span>Restituição extra potencial (27,5%): <strong class="text-emerald-400 font-mono">+ ${formatBRL(aumentoPgbl * 0.275)}</strong></span>
+                            <span>Restituição extra potencial (27,5%): <strong class="text-emerald-400 font-mono">+ ${formatBRL(economia)}</strong></span>
                         </div>
                     </div>
                 `;
@@ -816,8 +813,8 @@
             lucide.createIcons();
         }
 
-        // Restaurar exatamente os dados do PDF da Exemplo Previdência
-        function resetToExemploReport() {
+        // Exemplo inicial: CLT de R$ 10 mil por mês, sem previdência e sem CNPJ
+        function restaurarExemplo() {
             document.getElementById('toggleCLT').checked = true;
             document.getElementById('cltSalarioMensal').value = '10000.00';
             document.getElementById('cltMesesAno').value = '12';
@@ -832,7 +829,30 @@
             recalculateAll();
         }
 
-        // Cálculo principal de toda a aplicação
+        // Lê os campos da tela no formato que o cálculo espera
+        function lerEntrada() {
+            const numero = (id) => parseFloat(document.getElementById(id).value) || 0;
+            const inteiro = (id) => parseInt(document.getElementById(id).value) || 0;
+
+            return {
+                clt: document.getElementById('toggleCLT').checked ? {
+                    salarioMensal: numero('cltSalarioMensal'),
+                    meses: inteiro('cltMesesAno'),
+                    basicaMensal: numero('cltContribuicaoBasicaMensal'),
+                    mesesBasica: inteiro('cltMesesBasica'),
+                    outrosTributaveis: numero('cltOutrosTributaveis')
+                } : null,
+                aportesFeitos: numero('pgblVoluntariaJaFeita'),
+                mesesRestantes: inteiro('mesesRestantesAporte') || 3,
+                empresas: pjList.map((pj) => ({
+                    proLaboreMensal: pj.proLaboreMensal || 0,
+                    mesesProLabore: pj.mesesProLabore || 0,
+                    lucroMensal: pj.lucroIsentoMensal || 0
+                }))
+            };
+        }
+
+        // Calcula e atualiza a tela
         function recalculateAll() {
             const hasCLT = document.getElementById('toggleCLT').checked;
             const cltContainer = document.getElementById('cltInputsContainer');
@@ -843,106 +863,55 @@
                 cltContainer.classList.add('opacity-40', 'pointer-events-none');
             }
 
-            // 1. Dados CLT
-            const cltSalarioMensal = hasCLT ? (parseFloat(document.getElementById('cltSalarioMensal').value) || 0) : 0;
-            const cltMesesAno = hasCLT ? Math.min(12, Math.max(0, parseInt(document.getElementById('cltMesesAno').value) || 0)) : 0;
-            const cltBasicaMensal = hasCLT ? (parseFloat(document.getElementById('cltContribuicaoBasicaMensal').value) || 0) : 0;
-            const cltMesesBasica = hasCLT ? Math.min(12, Math.max(0, parseInt(document.getElementById('cltMesesBasica').value) || 0)) : 0;
-            const cltOutrosTributaveis = hasCLT ? (parseFloat(document.getElementById('cltOutrosTributaveis').value) || 0) : 0;
+            const { renda, pgbl, economia, declaracao, cronograma } = Calculo.calcular(lerEntrada());
 
-            const pgblVoluntariaJaFeita = parseFloat(document.getElementById('pgblVoluntariaJaFeita').value) || 0;
-            const mesesRestantes = Math.min(12, Math.max(1, parseInt(document.getElementById('mesesRestantesAporte').value) || 3));
+            document.getElementById('labelTotalBasicaAnual').textContent = formatBRL(pgbl.basica);
+            renderPJListSummary(renda.proLabore, pgbl.aumentoPorProLabore, renda.lucros);
 
-            const rendaAnualCLT = (cltSalarioMensal * cltMesesAno) + cltOutrosTributaveis;
-            const totalBasicaAnual = cltBasicaMensal * cltMesesBasica;
+            // KPIs superiores
+            document.getElementById('kpiRendaTributavel').textContent = formatBRL(renda.tributavel);
+            document.getElementById('kpiSubCLT').textContent = formatBRL(renda.clt);
+            document.getElementById('kpiSubProLabore').textContent = formatBRL(renda.proLabore);
 
-            document.getElementById('labelTotalBasicaAnual').textContent = formatBRL(totalBasicaAnual);
+            document.getElementById('kpiLimite12').textContent = formatBRL(pgbl.teto);
+            document.getElementById('kpiJaAportado').textContent = formatBRL(pgbl.jaAportado);
 
-            // 2. Dados PJs (Simples Nacional / Outros)
-            let totalProLaboreAnual = 0;
-            let totalProLaboreMensalMedio = 0;
-            let totalLucrosIsentosAnual = 0;
+            document.getElementById('kpiAporteFaltante').textContent = formatBRL(pgbl.falta);
+            document.getElementById('kpiLabelParcelas').textContent = `Diluição em ${pgbl.mesesRestantes} ${pgbl.mesesRestantes === 1 ? 'mês' : 'meses'}:`;
+            document.getElementById('kpiParcelaMensal').textContent = `${formatBRL(pgbl.parcelaMensal)}/mês`;
 
-            pjList.forEach(pj => {
-                const proAnual = (pj.proLaboreMensal || 0) * (pj.mesesProLabore || 0);
-                totalProLaboreAnual += proAnual;
-                totalProLaboreMensalMedio += (pj.proLaboreMensal || 0);
-                totalLucrosIsentosAnual += (pj.lucroIsentoMensal || 0) * 12;
-            });
+            document.getElementById('kpiEconomiaTotal').textContent = formatBRL(economia.total);
+            document.getElementById('kpiEconomiaExtra').textContent = `+ ${formatBRL(economia.doAporte)}`;
 
-            // Atualizar resumo das PJs se houver cards
-            renderPJListSummary(totalProLaboreAnual, totalLucrosIsentosAnual);
+            // Memória de cálculo
+            document.getElementById('memSalarioCLT').textContent = formatBRL(renda.clt);
+            document.getElementById('memProLaborePJ').textContent = formatBRL(renda.proLabore);
+            document.getElementById('memRendaBrutaTotal').textContent = formatBRL(renda.tributavel);
+            document.getElementById('memLimite12').textContent = formatBRL(pgbl.teto);
+            document.getElementById('memBasicaEfetuada').textContent = formatBRL(pgbl.basica);
+            document.getElementById('memVoluntariaEfetuada').textContent = formatBRL(pgbl.aportesFeitos);
+            document.getElementById('memFaltaAportar').textContent = formatBRL(pgbl.falta);
 
-            // 3. Base de Cálculo PGBL (12% sobre Renda Bruta Tributável Anual)
-            const rendaBrutaTributavelTotal = rendaAnualCLT + totalProLaboreAnual;
-            const limite12Anual = rendaBrutaTributavelTotal * 0.12;
+            document.getElementById('memTextoParcela').textContent = `Proposta Mensal (${pgbl.mesesRestantes}x):`;
+            document.getElementById('memValorParcela').textContent = formatBRL(pgbl.parcelaMensal);
+            document.getElementById('memPercSalario').textContent = `${formatNumberBR(pgbl.percentualDaRenda, 2)}%`;
 
-            const jaAportadoTotal = totalBasicaAnual + pgblVoluntariaJaFeita;
-            const faltaAportar = Math.max(0, limite12Anual - jaAportadoTotal);
-            const parcelaMensalProposta = faltaAportar / mesesRestantes;
+            document.getElementById('memBaseEcoTotal').textContent = formatNumberBR(pgbl.teto, 2);
+            document.getElementById('memEconomiaTotal').textContent = formatBRL(economia.total);
+            document.getElementById('memEcoJaGarantida').textContent = formatBRL(economia.garantida);
+            document.getElementById('memEcoIncremental').textContent = `+ ${formatBRL(economia.doAporte)}`;
 
-            // Percentual da parcela proposta sobre a renda mensal tributável (Salário Nominal CLT + Pró-labore Mensal)
-            const rendaMensalTributavelRef = cltSalarioMensal + totalProLaboreMensalMedio;
-            const percPropostaSobreRenda = rendaMensalTributavelRef > 0
-                ? (parcelaMensalProposta / rendaMensalTributavelRef) * 100
-                : 0;
+            // Comparador entre declaração completa e simplificada
+            document.getElementById('compInssAnual').textContent = formatBRL(declaracao.inss);
+            document.getElementById('compPgblTotal').textContent = formatBRL(pgbl.teto);
+            document.getElementById('compSomaDeducoes').textContent = formatBRL(declaracao.deducoes);
 
-            // 4. Economia de Imposto de Renda (Alíquota Marginal de 27,5%)
-            const aliquotaMarginal = 0.275;
-            const economiaTotalTeto = limite12Anual * aliquotaMarginal; // No caso Exemplo: 0,00 * 0.275 = 0,00
-            const economiaJaGarantida = Math.min(limite12Anual, jaAportadoTotal) * aliquotaMarginal;
-            const economiaIncrementalNovoAporte = faltaAportar * aliquotaMarginal;
-
-            // 5. Atualizar KPIs Superiores
-            document.getElementById('kpiRendaTributavel').textContent = formatBRL(rendaBrutaTributavelTotal);
-            document.getElementById('kpiSubCLT').textContent = formatBRL(rendaAnualCLT);
-            document.getElementById('kpiSubProLabore').textContent = formatBRL(totalProLaboreAnual);
-
-            document.getElementById('kpiLimite12').textContent = formatBRL(limite12Anual);
-            document.getElementById('kpiJaAportado').textContent = formatBRL(jaAportadoTotal);
-
-            document.getElementById('kpiAporteFaltante').textContent = formatBRL(faltaAportar);
-            document.getElementById('kpiLabelParcelas').textContent = `Diluição em ${mesesRestantes} ${mesesRestantes === 1 ? 'mês' : 'meses'}:`;
-            document.getElementById('kpiParcelaMensal').textContent = `${formatBRL(parcelaMensalProposta)}/mês`;
-
-            document.getElementById('kpiEconomiaTotal').textContent = formatBRL(economiaTotalTeto);
-            document.getElementById('kpiEconomiaExtra').textContent = `+ ${formatBRL(economiaIncrementalNovoAporte)}`;
-
-            // 6. Atualizar Memória de Cálculo (Painel Direito)
-            document.getElementById('memSalarioCLT').textContent = formatBRL(rendaAnualCLT);
-            document.getElementById('memProLaborePJ').textContent = formatBRL(totalProLaboreAnual);
-            document.getElementById('memRendaBrutaTotal').textContent = formatBRL(rendaBrutaTributavelTotal);
-            document.getElementById('memLimite12').textContent = formatBRL(limite12Anual);
-            document.getElementById('memBasicaEfetuada').textContent = formatBRL(totalBasicaAnual);
-            document.getElementById('memVoluntariaEfetuada').textContent = formatBRL(pgblVoluntariaJaFeita);
-            document.getElementById('memFaltaAportar').textContent = formatBRL(faltaAportar);
-
-            document.getElementById('memTextoParcela').textContent = `Proposta Mensal (${mesesRestantes}x):`;
-            document.getElementById('memValorParcela').textContent = formatBRL(parcelaMensalProposta);
-            document.getElementById('memPercSalario').textContent = `${formatNumberBR(percPropostaSobreRenda, 2)}%`;
-
-            document.getElementById('memBaseEcoTotal').textContent = formatNumberBR(limite12Anual, 2);
-            document.getElementById('memEconomiaTotal').textContent = formatBRL(economiaTotalTeto);
-            document.getElementById('memEcoJaGarantida').textContent = formatBRL(economiaJaGarantida);
-            document.getElementById('memEcoIncremental').textContent = `+ ${formatBRL(economiaIncrementalNovoAporte)}`;
-
-            // 7. Atualizar Comparador Declaração Completa vs Simplificada
-            // Estimativa de INSS retido (Teto INSS aproximado ~ R$ 951,70/mês na CLT ou 11% sobre pró-labore até o teto)
-            const inssMensalEstimado = Math.min(951.70, (cltSalarioMensal * 0.11) + (totalProLaboreMensalMedio * 0.11));
-            const inssAnualEstimado = hasCLT || totalProLaboreAnual > 0 ? inssMensalEstimado * 12 : 0;
-            const somaDeducoes = inssAnualEstimado + limite12Anual;
-            const tetoSimplificada = 16754.34;
-
-            document.getElementById('compInssAnual').textContent = formatBRL(inssAnualEstimado);
-            document.getElementById('compPgblTotal').textContent = formatBRL(limite12Anual);
-            document.getElementById('compSomaDeducoes').textContent = formatBRL(somaDeducoes);
-
-            const percSimplificada = Math.min(100, Math.round((somaDeducoes / tetoSimplificada) * 100));
+            const percSimplificada = Math.min(100, Math.round((declaracao.deducoes / declaracao.descontoSimplificado) * 100));
             document.getElementById('compProgressBar').style.width = `${percSimplificada}%`;
 
             const statusBadge = document.getElementById('compStatusBadge');
-            if (somaDeducoes > tetoSimplificada) {
-                const vantagemBase = somaDeducoes - tetoSimplificada;
+            if (declaracao.deducoes > declaracao.descontoSimplificado) {
+                const vantagemBase = declaracao.deducoes - declaracao.descontoSimplificado;
                 statusBadge.textContent = `✓ Completa supera em ${formatBRL(vantagemBase)}`;
                 statusBadge.className = 'text-emerald-400 font-semibold';
             } else {
@@ -953,89 +922,58 @@
             // Texto dinâmico sobre Liquidez PJ vs Aporte PGBL
             const insightTexto = document.getElementById('insightLiquidezTexto');
             if (pjList.length === 0) {
-                insightTexto.innerHTML = `No cenário padrão do relatório, o aporte complementar de <strong>${formatBRL(faltaAportar)}</strong> diluído em ${mesesRestantes} meses representa <strong>${formatNumberBR(percPropostaSobreRenda, 2)}%</strong> do salário nominal (${formatBRL(parcelaMensalProposta)}/mês). Se você possui CNPJs no Simples Nacional, adicione-os ao lado para ver como o Pró-Labore amplia seu teto de 12%!`;
+                insightTexto.innerHTML = `Neste cenário, o aporte complementar de <strong>${formatBRL(pgbl.falta)}</strong> diluído em ${pgbl.mesesRestantes} meses representa <strong>${formatNumberBR(pgbl.percentualDaRenda, 2)}%</strong> do salário nominal (${formatBRL(pgbl.parcelaMensal)}/mês). Se você possui CNPJs no Simples Nacional, adicione-os ao lado para ver como o Pró-Labore amplia seu teto de 12%!`;
             } else {
-                insightTexto.innerHTML = `Com seus <strong>${pjList.length} CNPJ(s)</strong>, seu Pró-Labore adicionou <strong>${formatBRL(totalProLaboreAnual)}</strong> à base tributável, elevando seu teto PGBL em <strong>+${formatBRL(totalProLaboreAnual * 0.12)}</strong>. Além disso, seus <strong>${formatBRL(totalLucrosIsentosAnual)}/ano</strong> de lucros isentos garantem folga de caixa para pagar o aporte de <strong>${formatBRL(faltaAportar)}</strong> sem apertar o orçamento doméstico!`;
+                insightTexto.innerHTML = `Com seus <strong>${pjList.length} CNPJ(s)</strong>, seu Pró-Labore adicionou <strong>${formatBRL(renda.proLabore)}</strong> à base tributável, elevando seu teto PGBL em <strong>+${formatBRL(pgbl.aumentoPorProLabore)}</strong>. Além disso, seus <strong>${formatBRL(renda.lucros)}/ano</strong> de lucros isentos garantem folga de caixa para pagar o aporte de <strong>${formatBRL(pgbl.falta)}</strong> sem apertar o orçamento doméstico!`;
             }
 
-            // 8. Renderizar Tabela Mensal (01/2026 a 12/2026)
-            renderMonthlyTable({
-                cltSalarioMensal,
-                cltMesesAno,
-                totalProLaboreMensalMedio,
-                cltBasicaMensal,
-                cltMesesBasica,
-                pgblVoluntariaJaFeita,
-                mesesRestantes,
-                parcelaMensalProposta,
-                percPropostaSobreRenda,
-                rendaBrutaTributavelTotal,
-                totalBasicaAnual,
-                faltaAportar
-            });
+            renderMonthlyTable(cronograma, renda, pgbl);
 
             buildPrintSummary();
         }
 
-        function renderPJListSummary(totalProLaboreAnual, totalLucrosIsentosAnual) {
+        function renderPJListSummary(totalProLaboreAnual, aumentoDoTeto, totalLucrosIsentosAnual) {
             document.getElementById('resumoPJProLaboreAnual').textContent = formatBRL(totalProLaboreAnual);
-            document.getElementById('resumoPJAumentoTeto').textContent = `+ ${formatBRL(totalProLaboreAnual * 0.12)}`;
+            document.getElementById('resumoPJAumentoTeto').textContent = `+ ${formatBRL(aumentoDoTeto)}`;
             document.getElementById('resumoPJLucrosIsentos').textContent = formatBRL(totalLucrosIsentosAnual);
         }
 
-        function renderMonthlyTable(data) {
+        function renderMonthlyTable(cronograma, renda, pgbl) {
             const tbody = document.getElementById('tabelaMensalBody');
             const tfoot = document.getElementById('tabelaMensalFoot');
-            const startProposalMonth = 12 - data.mesesRestantes + 1; // Ex: 3 meses restantes -> começa no mês 10 (Outubro)
 
-            let rowsHtml = '';
-            for (let m = 1; m <= 12; m++) {
-                const mesStr = String(m).padStart(2, '0') + '/2026';
-                const isProposalMonth = m >= startProposalMonth && data.faltaAportar > 0;
-
-                const salMes = m <= data.cltMesesAno ? data.cltSalarioMensal : 0;
-                const proLaboreMes = data.totalProLaboreMensalMedio;
-                const basicaMes = m <= data.cltMesesBasica ? data.cltBasicaMensal : 0;
-                // Se o usuário digitou alguma voluntária já efetuada, exibe concentrada no 1º mês ou diluída nos meses anteriores
-                const volEfetuadaMes = (m === 1) ? data.pgblVoluntariaJaFeita : 0;
-
-                const propostaMes = isProposalMonth ? data.parcelaMensalProposta : 0;
-                const percMes = isProposalMonth ? data.percPropostaSobreRenda : 0;
-
+            tbody.innerHTML = cronograma.map((linha) => {
+                const mesStr = String(linha.mes).padStart(2, '0') + '/2026';
+                const isProposalMonth = linha.temAporte;
                 const rowClass = isProposalMonth
                     ? 'bg-amber-500/10 hover:bg-amber-500/15 transition-colors'
                     : 'hover:bg-slate-900/60 transition-colors';
 
-                rowsHtml += `
+                return `
                     <tr class="${rowClass}">
                         <td class="py-2.5 px-3 font-semibold ${isProposalMonth ? 'text-amber-300' : 'text-slate-300'}">
                             ${mesStr}
                             ${isProposalMonth ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] rounded bg-amber-500/20 text-amber-300">Aporte</span>' : ''}
                         </td>
-                        <td class="py-2.5 px-3 text-right text-slate-200">${formatNumberBR(salMes)}</td>
-                        <td class="py-2.5 px-3 text-right text-indigo-300">${formatNumberBR(proLaboreMes)}</td>
-                        <td class="py-2.5 px-3 text-right text-slate-300">${formatNumberBR(basicaMes)}</td>
-                        <td class="py-2.5 px-3 text-right text-slate-400">${formatNumberBR(volEfetuadaMes)}</td>
-                        <td class="py-2.5 px-3 text-right font-bold ${isProposalMonth ? 'text-amber-400' : 'text-slate-500'}">${formatNumberBR(propostaMes)}</td>
-                        <td class="py-2.5 px-3 text-right font-semibold ${isProposalMonth ? 'text-emerald-400' : 'text-slate-500'}">${formatNumberBR(percMes)}%</td>
+                        <td class="py-2.5 px-3 text-right text-slate-200">${formatNumberBR(linha.salario)}</td>
+                        <td class="py-2.5 px-3 text-right text-indigo-300">${formatNumberBR(linha.proLabore)}</td>
+                        <td class="py-2.5 px-3 text-right text-slate-300">${formatNumberBR(linha.basica)}</td>
+                        <td class="py-2.5 px-3 text-right text-slate-400">${formatNumberBR(linha.voluntaria)}</td>
+                        <td class="py-2.5 px-3 text-right font-bold ${isProposalMonth ? 'text-amber-400' : 'text-slate-500'}">${formatNumberBR(linha.proposta)}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold ${isProposalMonth ? 'text-emerald-400' : 'text-slate-500'}">${formatNumberBR(linha.percentualDaRenda)}%</td>
                     </tr>
                 `;
-            }
-
-            tbody.innerHTML = rowsHtml;
-
-            const totalSalCLT = data.cltSalarioMensal * data.cltMesesAno;
-            const totalProLabore = data.totalProLaboreMensalMedio * 12;
+            }).join('');
 
             tfoot.innerHTML = `
                 <tr>
                     <td class="py-3.5 px-3 text-emerald-400">TOTAL ANUAL (2026)</td>
-                    <td class="py-3.5 px-3 text-right">${formatBRL(totalSalCLT)}</td>
-                    <td class="py-3.5 px-3 text-right text-indigo-300">${formatBRL(totalProLabore)}</td>
-                    <td class="py-3.5 px-3 text-right text-slate-200">${formatBRL(data.totalBasicaAnual)}</td>
-                    <td class="py-3.5 px-3 text-right text-slate-300">${formatBRL(data.pgblVoluntariaJaFeita)}</td>
-                    <td class="py-3.5 px-3 text-right text-amber-400">${formatBRL(data.faltaAportar)}</td>
-                    <td class="py-3.5 px-3 text-right text-emerald-400">Teto 12%: ${formatBRL(data.rendaBrutaTributavelTotal * 0.12)}</td>
+                    <td class="py-3.5 px-3 text-right">${formatBRL(renda.salarios)}</td>
+                    <td class="py-3.5 px-3 text-right text-indigo-300">${formatBRL(renda.proLaboreMensal * 12)}</td>
+                    <td class="py-3.5 px-3 text-right text-slate-200">${formatBRL(pgbl.basica)}</td>
+                    <td class="py-3.5 px-3 text-right text-slate-300">${formatBRL(pgbl.aportesFeitos)}</td>
+                    <td class="py-3.5 px-3 text-right text-amber-400">${formatBRL(pgbl.falta)}</td>
+                    <td class="py-3.5 px-3 text-right text-emerald-400">Teto 12%: ${formatBRL(pgbl.teto)}</td>
                 </tr>
             `;
         }

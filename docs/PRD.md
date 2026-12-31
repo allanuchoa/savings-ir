@@ -16,13 +16,13 @@ para maximizar a restituição do IRPF, respeitando o teto de 12% da renda bruta
 2. Adicionar CNPJs (pró-labore e lucros isentos) para ampliar o teto de 12%.
 3. Ver KPIs: renda tributável, teto de 12%, aporte adicional, economia/restituição.
 4. Conferir a tabela mensal com a distribuição do aporte e o total anual.
-5. Resetar para o cenário padrão do relatório de calibração.
+5. Restaurar o exemplo inicial.
 
 ## Requisitos funcionais
 
 - Cálculo 100% local, sem persistência e sem chamadas de escrita.
 - Máscara e formatação BRL; recálculo ao editar qualquer campo.
-- Estado inicial calibrado ("Relatório Exemplo").
+- Estado inicial com um exemplo genérico: CLT de R$ 10 mil por mês, sem previdência e sem CNPJ.
 - Acesso somente com sessão ativa do Workbench (redirect ao portal caso contrário).
 
 ## Fora de escopo

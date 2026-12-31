@@ -1,5 +1,13 @@
 # Changelog — Savings IR
 
+## [1.2.0] - 2026-12-31
+### Adicionado
+- Testes automáticos do cálculo (`node --test`), que rodam antes do deploy. - (Autor: Agente de IA Claude Opus 5.6)
+
+### Modificado
+- Cálculo separado da tela, em `calculo.js`, sem mudança nos resultados.
+- Exemplo inicial trocado por um cenário genérico: CLT de R$ 10 mil por mês, sem previdência e sem CNPJ.
+
 ## [1.1.2] - 2026-12-31
 ### Adicionado
 - `GLOSSARY.md` com os termos do domínio e ADR 0001, que registra a decisão de gravar planos no Supabase. Sem mudança na ferramenta. - (Autor: Agente de IA Claude Opus 5.6)
