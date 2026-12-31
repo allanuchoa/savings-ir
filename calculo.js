@@ -42,12 +42,20 @@
         return total;
     }
 
-    // Salário e pró-labore dividem o mesmo teto mensal de contribuição.
+    // Salário e pró-labore dividem o mesmo teto mensal; o salário conta primeiro.
+    // Decreto 3.048/1999, art. 216, §§ 26 e 28, e art. 216-A, § 2º.
     function inssAnual(rendaMensal, regras) {
         return rendaMensal.reduce((total, { salario, proLabore }) => {
             const espaco = Math.max(0, regras.inss.tetoMensal - salario);
             return total + inssDoSalario(salario, regras) + Math.min(proLabore, espaco) * regras.inss.proLabore;
         }, 0);
+    }
+
+    function distribuirRenda(clt, empresas) {
+        return doAno((mes) => ({
+            salario: mes <= clt.meses ? clt.salarioMensal : 0,
+            proLabore: somar(empresas.filter((empresa) => mes <= empresa.meses), 'proLaboreMensal')
+        }));
     }
 
     // Imposto nos dois modelos de declaração; vale o menor.
@@ -60,9 +68,12 @@
     }
 
     function calcular(entrada, regras = regrasDoAno(Infinity)) {
-        const clt = entrada.clt || SEM_CLT;
-        const mesesSalario = limitar(clt.meses, 0, 12);
-        const mesesBasica = limitar(clt.mesesBasica, 0, 12);
+        const informado = entrada.clt || SEM_CLT;
+        const clt = {
+            ...informado,
+            meses: limitar(informado.meses, 0, 12),
+            mesesBasica: limitar(informado.mesesBasica, 0, 12)
+        };
         const mesesRestantes = limitar(entrada.mesesRestantes, 1, 12);
 
         const empresas = entrada.empresas.map((empresa) => {
@@ -77,20 +88,16 @@
             };
         });
 
-        const rendaMensal = doAno((mes) => ({
-            salario: mes <= mesesSalario ? clt.salarioMensal : 0,
-            proLabore: somar(empresas.filter((empresa) => mes <= empresa.meses), 'proLaboreMensal')
-        }));
-
-        const salarios = clt.salarioMensal * mesesSalario;
+        const rendaMensal = distribuirRenda(clt, empresas);
+        const salarios = clt.salarioMensal * clt.meses;
         const rendaClt = salarios + clt.outrosTributaveis;
         const proLabore = somar(empresas, 'proLabore');
         const tributavel = rendaClt + proLabore;
         const referenciaMensal = clt.salarioMensal + somar(empresas, 'proLaboreMensal');
 
-        const teto = tributavel * regras.tetoPgbl;
-        const basica = clt.basicaMensal * mesesBasica;
+        const basica = clt.basicaMensal * clt.mesesBasica;
         const jaAportado = basica + entrada.aportesFeitos;
+        const teto = tributavel * regras.tetoPgbl;
         const falta = Math.max(0, teto - jaAportado);
         const parcelaMensal = falta / mesesRestantes;
         const percentualDaRenda = referenciaMensal > 0 ? (parcelaMensal / referenciaMensal) * 100 : 0;
@@ -98,9 +105,23 @@
         const inssCalculado = inssAnual(rendaMensal, regras);
         const inss = entrada.inssInformado ?? inssCalculado;
         const deduzidoHoje = Math.min(teto, jaAportado);
+        const previdencia = deduzidoHoje + falta;
         const hoje = apurar(tributavel, inss + deduzidoHoje, regras);
-        const comAporte = apurar(tributavel, inss + deduzidoHoje + falta, regras);
+        const comAporte = apurar(tributavel, inss + previdencia, regras);
         const doAporte = hoje.imposto - comAporte.imposto;
+
+        // Quanto custa o pró-labore de uma empresa, mantido todo o resto.
+        function custoDoProLabore(empresa) {
+            const outras = empresas.filter((outra) => outra !== empresa);
+            const inssDela = inssCalculado - inssAnual(distribuirRenda(clt, outras), regras);
+            const previdenciaSem = Math.min(teto - empresa.aumentoDoTeto, previdencia);
+            const sem = apurar(tributavel - empresa.proLabore, Math.max(0, inss - inssDela) + previdenciaSem, regras);
+            const semEspacoExtra = apurar(tributavel, inss + previdenciaSem, regras);
+
+            const ir = semEspacoExtra.imposto - sem.imposto;
+            const economiaPgbl = semEspacoExtra.imposto - comAporte.imposto;
+            return { ir, inss: inssDela, economiaPgbl, liquido: ir + inssDela - economiaPgbl };
+        }
 
         const cronograma = rendaMensal.map((renda, i) => {
             const mes = i + 1;
@@ -109,7 +130,7 @@
                 mes,
                 temAporte,
                 ...renda,
-                basica: mes <= mesesBasica ? clt.basicaMensal : 0,
+                basica: mes <= clt.mesesBasica ? clt.basicaMensal : 0,
                 voluntaria: mes === 1 ? entrada.aportesFeitos : 0,
                 proposta: temAporte ? parcelaMensal : 0,
                 percentualDaRenda: temAporte ? percentualDaRenda : 0
@@ -118,7 +139,7 @@
 
         return {
             renda: { salarios, clt: rendaClt, proLabore, lucros: somar(empresas, 'lucros'), tributavel },
-            empresas,
+            empresas: empresas.map((empresa) => ({ ...empresa, custo: custoDoProLabore(empresa) })),
             pgbl: {
                 teto,
                 aumentoPorProLabore: somar(empresas, 'aumentoDoTeto'),
@@ -131,7 +152,7 @@
                 percentualDaRenda,
                 reduzImposto: doAporte > CENTAVO
             },
-            deducoes: { inss, inssCalculado, previdencia: deduzidoHoje + falta, total: inss + deduzidoHoje + falta },
+            deducoes: { inss, inssCalculado, previdencia, total: inss + previdencia },
             declaracao: comAporte,
             economia: {
                 total: comAporte.simplificada - comAporte.imposto,

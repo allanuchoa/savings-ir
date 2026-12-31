@@ -473,7 +473,7 @@
                         <div>
                             <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Pró-Labore Anual Total (Tributável)</span>
                             <span id="resumoPJProLaboreAnual" class="text-base font-bold font-mono text-indigo-300">R$ 0,00</span>
-                            <span class="text-[11px] text-emerald-400 block mt-0.5">✓ Soma +12% no teto do PGBL</span>
+                            <span class="text-[11px] text-emerald-400 block mt-0.5">Compõe o teto do PGBL</span>
                         </div>
                         <div>
                             <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Aumento no Teto PGBL pelas PJs</span>
@@ -483,7 +483,7 @@
                         <div>
                             <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Lucros Isentos Anuais (Dividendos)</span>
                             <span id="resumoPJLucrosIsentos" class="text-base font-bold font-mono text-emerald-400">R$ 0,00</span>
-                            <span class="text-[11px] text-amber-300/90 block mt-0.5">⚠ Isento (Não altera a base de 12%)</span>
+                            <span class="text-[11px] text-amber-300/90 block mt-0.5">Não compõe o teto do PGBL</span>
                         </div>
                     </div>
                 </div>
@@ -752,7 +752,7 @@
                     <div class="rounded-xl border border-dashed border-slate-700/80 bg-slate-900/40 p-6 text-center space-y-2">
                         <p class="text-sm font-medium text-slate-300">Nenhuma atividade PJ adicionada no momento</p>
                         <p class="text-xs text-slate-400 max-w-xl mx-auto">
-                            Clique em <strong>"+ Adicionar CNPJ"</strong> acima para incluir uma ou mais empresas do Simples Nacional e simular o impacto do Pró-Labore e dos Lucros Isentos no seu limite de 12% do PGBL.
+                            Clique em <strong>"+ Adicionar CNPJ"</strong> acima para incluir uma ou mais empresas do Simples Nacional e ver quanto custa o pró-labore em IR e INSS.
                         </p>
                     </div>
                 `;
@@ -760,9 +760,7 @@
                 return;
             }
 
-            const { empresas } = Calculo.calcular(lerEntrada());
-            container.innerHTML = pjList.map((pj, i) => {
-                const { proLabore: proLaboreAnual, aumentoDoTeto: aumentoPgbl } = empresas[i];
+            container.innerHTML = pjList.map((pj) => {
                 return `
                     <div class="rounded-xl bg-slate-900/75 border border-indigo-500/25 p-4 space-y-4 transition-all">
                         <div class="flex items-center justify-between gap-2">
@@ -801,7 +799,7 @@
                                 <input type="number" step="1" min="1" max="12" value="${pj.mesesProLabore}"
                                     oninput="updatePJField(${pj.id}, 'mesesProLabore', this.value)"
                                     class="input-field w-full px-3 py-2 rounded-lg text-xs font-mono text-white">
-                                <span class="text-[10px] text-slate-400 mt-1 block">Anual: <strong class="font-mono text-slate-200">${formatBRL(proLaboreAnual)}</strong></span>
+                                <span class="text-[10px] text-slate-400 mt-1 block">Anual: <strong id="pjAnual${pj.id}" class="font-mono text-slate-200"></strong></span>
                             </div>
 
                             <!-- Lucros / Dividendos Isentos Mensais -->
@@ -819,14 +817,30 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
-                            <span>Impacto deste CNPJ no limite PGBL (12% s/ Pró-Labore): <strong class="text-purple-300 font-mono">+ ${formatBRL(aumentoPgbl)}</strong></span>
-                        </div>
+                        <div id="pjCusto${pj.id}" class="pt-3 border-t border-slate-800/80 text-xs text-slate-400"></div>
                     </div>
                 `;
             }).join('');
 
             lucide.createIcons();
+        }
+
+        // Custo do pró-labore de cada empresa, atualizado a cada recálculo sem redesenhar os campos
+        function renderPJCustos(empresas) {
+            pjList.forEach((pj, i) => {
+                const { proLabore, custo } = empresas[i];
+                document.getElementById(`pjAnual${pj.id}`).textContent = formatBRL(proLabore);
+                const linha = (rotulo, valor, classe = 'text-slate-200') =>
+                    `<div class="flex justify-between gap-3"><span>${rotulo}</span><span class="font-mono ${classe}">${valor}</span></div>`;
+                document.getElementById(`pjCusto${pj.id}`).innerHTML = proLabore === 0 ? 'Sem pró-labore, esta empresa não altera seu imposto nem o teto do PGBL.' : `
+                    <div class="space-y-1.5">
+                        ${linha('IR sobre o pró-labore', formatBRL(custo.ir))}
+                        ${linha('INSS sobre o pró-labore', formatBRL(custo.inss))}
+                        ${linha('Economia pelo espaço extra no PGBL', `- ${formatBRL(custo.economiaPgbl)}`, 'text-emerald-300')}
+                        <div class="font-semibold pt-1.5 border-t border-slate-800/80">${linha('Custo líquido no ano', formatBRL(custo.liquido), 'text-amber-300')}</div>
+                        <p class="text-[11px] text-slate-500">Quanto você paga a mais por ter este pró-labore. Não inclui o que a empresa recolhe.</p>
+                    </div>`;
+            });
         }
 
         // Exemplo inicial: CLT de R$ 10 mil por mês, sem previdência e sem CNPJ
@@ -888,9 +902,10 @@
                 document.getElementById(id).classList.toggle('pointer-events-none', !hasCLT);
             });
 
-            const { renda, pgbl, deducoes, economia, declaracao, cronograma } = Calculo.calcular(lerEntrada());
+            const { renda, empresas, pgbl, deducoes, economia, declaracao, cronograma } = Calculo.calcular(lerEntrada());
 
             document.getElementById('labelTotalBasicaAnual').textContent = formatBRL(pgbl.basica);
+            renderPJCustos(empresas);
             renderPJListSummary(renda.proLabore, pgbl.aumentoPorProLabore, renda.lucros);
 
             // KPIs superiores
@@ -965,14 +980,14 @@
             // Texto dinâmico sobre Liquidez PJ vs Aporte PGBL
             const insightTexto = document.getElementById('insightLiquidezTexto');
             if (pjList.length === 0) {
-                insightTexto.innerHTML = `Neste cenário, o aporte complementar de <strong>${formatBRL(pgbl.falta)}</strong> diluído em ${pgbl.mesesRestantes} meses representa <strong>${formatNumberBR(pgbl.percentualDaRenda, 2)}%</strong> do salário nominal (${formatBRL(pgbl.parcelaMensal)}/mês). Se você possui CNPJs no Simples Nacional, adicione-os ao lado para ver como o Pró-Labore amplia seu teto de 12%!`;
+                insightTexto.innerHTML = `Neste cenário, o aporte complementar de <strong>${formatBRL(pgbl.falta)}</strong> diluído em ${pgbl.mesesRestantes} meses representa <strong>${formatNumberBR(pgbl.percentualDaRenda, 2)}%</strong> do salário nominal (${formatBRL(pgbl.parcelaMensal)}/mês). Se você possui CNPJs no Simples Nacional, adicione-os para ver quanto custa o pró-labore.`;
             } else {
-                insightTexto.innerHTML = `Com seus <strong>${pjList.length} CNPJ(s)</strong>, seu Pró-Labore adicionou <strong>${formatBRL(renda.proLabore)}</strong> à base tributável, elevando seu teto PGBL em <strong>+${formatBRL(pgbl.aumentoPorProLabore)}</strong>. Além disso, seus <strong>${formatBRL(renda.lucros)}/ano</strong> de lucros isentos garantem folga de caixa para pagar o aporte de <strong>${formatBRL(pgbl.falta)}</strong> sem apertar o orçamento doméstico!`;
+                insightTexto.innerHTML = `Seu pró-labore de <strong>${formatBRL(renda.proLabore)}</strong> aumentou o teto do PGBL em <strong>${formatBRL(pgbl.aumentoPorProLabore)}</strong>, mas também gera IR e INSS: veja o custo líquido em cada empresa. O aporte de <strong>${formatBRL(pgbl.falta)}</strong> pode vir dos <strong>${formatBRL(renda.lucros)}/ano</strong> de lucros distribuídos.`;
             }
 
             renderMonthlyTable(cronograma, renda, pgbl);
 
-            buildPrintSummary(deducoes);
+            buildPrintSummary(deducoes, empresas);
         }
 
         function renderPJListSummary(totalProLaboreAnual, aumentoDoTeto, totalLucrosIsentosAnual) {
@@ -1028,7 +1043,7 @@
             });
         }
 
-        function buildPrintSummary(deducoes) {
+        function buildPrintSummary(deducoes, empresas) {
             const hasCLT = document.getElementById('toggleCLT').checked;
             const money = (id) => formatBRL(parseFloat(document.getElementById(id).value) || 0);
             const int = (id) => parseInt(document.getElementById(id).value) || 0;
@@ -1049,7 +1064,8 @@
                     ['CNPJ ' + (i + 1), pj.nome],
                     ['Pró-labore mensal', formatBRL(pj.proLaboreMensal)],
                     ['Meses de pró-labore', pj.mesesProLabore],
-                    ['Lucro isento mensal', formatBRL(pj.lucroIsentoMensal)]
+                    ['Lucro isento mensal', formatBRL(pj.lucroIsentoMensal)],
+                    ['Custo líquido do pró-labore', formatBRL(empresas[i].custo.liquido)]
                 );
             });
 

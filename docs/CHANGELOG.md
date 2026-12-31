@@ -5,6 +5,7 @@
 - Imposto calculado pela tabela completa de 2026, com a redução para rendas de até R$ 88.200, nos dois modelos de declaração. As regras ficam em `regras.js`, por ano-calendário.
 - Aviso quando o PGBL não reduz o imposto.
 - INSS do ano pode ser trocado pelo valor do informe de rendimentos.
+- Custo líquido do pró-labore em cada empresa: IR e INSS menos a economia do espaço extra no PGBL.
 - Testes automáticos do cálculo (`node --test`), que rodam antes do deploy. - (Autor: Agente de IA Claude Opus 5.6)
 
 ### Modificado

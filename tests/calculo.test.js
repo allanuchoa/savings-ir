@@ -135,3 +135,32 @@ test('INSS do informe substitui o calculado em todo o cálculo', () => {
     const zero = calcular({ ...semRenda, clt: clt({ salarioMensal: 10000 }), inssInformado: 0 });
     assert.equal(zero.deducoes.inss, 0);
 });
+
+test('custo líquido do pró-labore soma IR e INSS e desconta a economia do PGBL', () => {
+    const empresa = { proLaboreMensal: 2000, mesesProLabore: 12, lucroMensal: 0 };
+    // salário já no teto do INSS: o pró-labore não paga mais contribuição
+    const noTeto = calcular({ ...semRenda, clt: clt({ salarioMensal: 10000 }), empresas: [empresa] }).empresas[0].custo;
+    assert.equal(reais(noTeto.inss), 0);
+    assert.equal(reais(noTeto.ir), 6600);
+    assert.equal(reais(noTeto.economiaPgbl), 792);
+    assert.equal(reais(noTeto.liquido), 5808);
+
+    // só pró-labore: paga INSS de 11% e nenhum imposto
+    const isento = calcular({ ...semRenda, empresas: [empresa] }).empresas[0].custo;
+    assert.equal(reais(isento.inss), 2640);
+    assert.equal(reais(isento.ir), 0);
+    assert.equal(reais(isento.economiaPgbl), 0);
+    assert.equal(reais(isento.liquido), 2640);
+});
+
+test('empresa sem pró-labore não tem custo', () => {
+    const empresa = { proLaboreMensal: 0, mesesProLabore: 12, lucroMensal: 9000 };
+    const r = calcular({ ...semRenda, clt: clt({ salarioMensal: 10000 }), empresas: [empresa] });
+    assert.equal(r.empresas[0].custo.liquido, 0);
+});
+
+test('com aportes já feitos acima do teto, o espaço extra conta na economia do pró-labore', () => {
+    const empresa = { proLaboreMensal: 2000, mesesProLabore: 12, lucroMensal: 0 };
+    const r = calcular({ ...semRenda, clt: clt({ salarioMensal: 10000 }), aportesFeitos: 50000, empresas: [empresa] });
+    assert.equal(reais(r.empresas[0].custo.economiaPgbl), 792);
+});
