@@ -15,7 +15,9 @@ config.js                     chaves públicas do Supabase + URL do portal
 supabase.js                   client Supabase (sessão compartilhada)
 .github/workflows/deploy.yml  deploy do GitHub Pages a cada push na main
 docs/PRD.md                   requisitos e fluxos
-docs/AGENTS.md                regras locais para agentes de IA
+AGENTS.md                     regras locais para agentes de IA
+CLAUDE.md                     importa o AGENTS.md no Claude Code
+docs/agents/                  configuração das skills de engenharia
 docs/CHANGELOG.md             histórico
 sql/setup.sql                 registro no registry do portal (INSERT idempotente)
 ```
