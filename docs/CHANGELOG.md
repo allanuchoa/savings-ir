@@ -1,5 +1,9 @@
 # Changelog — Savings IR
 
+## [1.1.1] - 2026-12-31
+### Adicionado
+- Configuração das skills de engenharia para agentes: `AGENTS.md` e `CLAUDE.md` na raiz e `docs/agents/` (GitHub Issues como tracker, labels de triagem e documentação de domínio). Sem mudança na ferramenta. - (Autor: Agente de IA Claude Opus 5.6)
+
 ## [1.1.0] - 2026-11-04
 ### Adicionado
 - Exportação em PDF via impressão do navegador, com layout de relatório claro (cabeçalho, premissas, KPIs, memória de cálculo e cronograma) e CSS `@media print`. - (Autor: Agente de IA DeepSeek V4.1 Flash Free)
